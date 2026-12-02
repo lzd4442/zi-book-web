@@ -16,10 +16,10 @@
     "test:vault": "node test-vault.js"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
+  "author": "lzd4442",
+  "license": "MIT",
+  "description": "字·日记 — 纯前端本地日记本，Markdown 写作、分组标签、AI 辅助、加密保险箱",
+  "devDependencies": {
     "jsdom": "^31.0.1"
   }
 }
