@@ -1,0 +1,4582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记事本日记</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+<style>
+/* 01-base.css — 主题变量 · 重置 · body */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+* {
+  margin:0;
+  padding:0;
+  box-sizing:border-box
+}
+
+/* 移动端点击高亮：浏览器默认给可点元素套一层蓝色半透明遮罩（WebKit 的
+ * -webkit-tap-highlight-color）。整个应用自带 hover / active / 选中态反馈，
+ * 这层蓝色既突兀又与主题（绿色）冲突，这里统一关掉。
+ * 注意：只影响「触摸点击」的视觉反馈，不影响键盘 focus，见下方 :focus-visible。 */
+* {
+  -webkit-tap-highlight-color:transparent
+}
+
+/* 关掉蓝色高亮后，仍要保留键盘可访问性：
+ * 键盘 Tab 聚焦时给出主题色描边，鼠标/触摸点击则不显示（避免又变回"蓝框"）。 */
+:focus:not(:focus-visible) {
+  outline:none
+}
+
+:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px
+}
+
+:root {
+  --bg:#f5f5f0;
+  --card:#fff;
+  --side:#fafaf7;
+  --hover:#ececec;
+  --text:#1a1a1a;
+  --sub:#666;
+  --muted:#999;
+  --accent:#2e7d63;
+  --accent-d:#256b53;
+  --accent-l:#eef6f2;
+  --border:#e5e5e0;
+  --danger:#ef4444;
+  --ok:#22c55e;
+  --r:14px;
+  --rs:8px
+}
+
+body {
+  font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh
+}
+
+/* ------------------------------------------------------------------
+ * Font Awesome 7 说明（TAB4 升级）
+ * FA7 起图标默认「固定宽度」（等同旧版 .fa-fw），会填满 icon canvas，
+ * 部分场景间距与 FA6 不同。若想恢复 FA6 自动宽度，取消下一行注释：
+ *   .fa-solid, .fa-regular, .fa-brands { width: auto; }
+ * FA7 已移除 .sr-only，本项目未使用，无需处理。
+ * ------------------------------------------------------------------ */
+</style>
+<style>
+/* 02-topbar.css — 顶栏 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.topbar {
+  position:sticky;
+  top:0;
+  z-index:100;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:12px 18px;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border)
+}
+
+.topbar-left,.topbar-right {
+  display:flex;
+  align-items:center;
+  gap:6px
+}
+
+/* 标题区可收缩，避免长标题把右侧按钮挤出屏幕 */
+.topbar-left {
+  min-width:0
+}
+
+.topbar h1 {
+  font-size:1.05rem;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  min-width:0;
+  white-space:nowrap
+}
+
+/* 标题文字过长时省略，而不是撑破布局 */
+.tb-title {
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+
+.topbar h1 i {
+  color:var(--accent);
+  margin-right:7px;
+  flex:0 0 auto
+}
+
+.icon-btn,.menu-btn {
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  font-size:1rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:background .2s;
+  flex:0 0 auto
+}
+
+.icon-btn:hover,.menu-btn:hover {
+  background:var(--hover)
+}
+
+.new-btn {
+  padding:8px 14px;
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  border-radius:20px;
+  font-weight:600;
+  cursor:pointer;
+  font-size:.85rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  transition:background .2s;
+  white-space:nowrap;
+  flex:0 0 auto
+}
+
+.new-btn:hover {
+  background:var(--accent-d)
+}
+
+/* ============ 响应式降级：顶栏 4 个控件在窄屏会挤爆 ============ */
+
+@media (max-width:600px) {
+  .topbar{padding:10px 12px;gap:6px}
+  .topbar-left,.topbar-right{gap:4px}
+  .topbar h1{font-size:.95rem}
+  .topbar h1 i{margin-right:6px}
+  .icon-btn,.menu-btn{width:34px;height:34px;font-size:.95rem}
+  .new-btn{padding:7px 12px;font-size:.82rem}
+}
+
+/* 窄屏：只缩字号，不再隐藏文字（标题与「新建」文案始终可见） */
+@media (max-width:430px) {
+  .topbar h1{font-size:.9rem}
+  .topbar h1 i{margin-right:5px}
+  .new-btn{padding:7px 11px;font-size:.8rem}
+}
+
+/* 极窄屏（≤360px）：再压一档，文字仍保留 */
+@media (max-width:360px) {
+  .topbar{padding:9px 10px;gap:4px}
+  .topbar-left,.topbar-right{gap:2px}
+  .topbar h1{font-size:.85rem}
+  .topbar h1 i{margin-right:4px}
+  .icon-btn,.menu-btn{width:32px;height:32px;font-size:.9rem}
+  .new-btn{padding:6px 9px;font-size:.78rem;gap:4px}
+}
+</style>
+<style>
+/* 03-sidebar.css — 侧边栏 / 日记列表 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.overlay {
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.25);
+  z-index:200;
+  opacity:0;
+  visibility:hidden;
+  transition:all .3s
+}
+
+.overlay.open {
+  opacity:1;
+  visibility:visible
+}
+
+.sidebar {
+  position:fixed;
+  top:0;
+  left:-320px;
+  width:320px;
+  height:100vh;
+  background:var(--side);
+  border-right:1px solid var(--border);
+  z-index:201;
+  display:flex;
+  flex-direction:column;
+  transition:left .3s ease
+}
+
+.sidebar.open {
+  left:0
+}
+
+.sidebar-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:20px;
+  border-bottom:1px solid var(--border)
+}
+
+.diary-list {
+  flex:1;
+  overflow-y:auto;
+  padding:12px
+}
+
+.diary-item {
+  padding:14px 16px;
+  margin-bottom:8px;
+  border-radius:var(--rs);
+  cursor:pointer;
+  background:var(--card);
+  border:1px solid transparent;
+  transition:all .2s
+}
+
+.diary-item:hover {
+  background:var(--hover)
+}
+
+.diary-item.active {
+  border-color:var(--accent);
+  background:var(--accent-l)
+}
+
+.diary-item-title {
+  font-weight:600;
+  font-size:.95rem;
+  margin-bottom:4px
+}
+
+.diary-item-preview {
+  font-size:.78rem;
+  color:var(--sub)
+}
+
+.diary-item-date {
+  font-size:.7rem;
+  color:var(--muted);
+  margin-top:6px
+}
+
+.empty-list {
+  text-align:center;
+  padding:40px 20px;
+  color:var(--muted)
+}
+
+.empty-list i {
+  font-size:2.5rem;
+  opacity:.4;
+  margin-bottom:10px
+}
+
+/* ============ 侧边栏快捷入口（收藏） ============ */
+.side-quick {
+  padding:8px 12px 4px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:6px
+}
+
+.sq-item {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:9px 12px;
+  border:none;
+  background:transparent;
+  border-radius:10px;
+  font-size:.86rem;
+  font-weight:600;
+  color:var(--text);
+  cursor:pointer;
+  font-family:inherit;
+  transition:background .15s
+}
+
+.sq-item:hover {
+  background:var(--hover)
+}
+
+.sq-item.active {
+  background:var(--accent-l);
+  color:var(--accent-d)
+}
+
+.sq-star {
+  color:#f0b429;
+  width:14px;
+  text-align:center;
+  flex:0 0 auto
+}
+
+.sq-count {
+  margin-left:auto;
+  font-size:.72rem;
+  font-weight:600;
+  color:var(--muted);
+  background:var(--bg);
+  border-radius:999px;
+  padding:1px 8px
+}
+
+.sq-item.active .sq-count {
+  background:#fff;
+  color:var(--accent-d)
+}
+</style>
+<style>
+/* 04-main.css — 主页 / 日期分组 / 卡片 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.main {
+  max-width:760px;
+  margin:0 auto;
+  padding:24px
+}
+
+.welcome {
+  text-align:center;
+  padding:80px 20px;
+  color:var(--muted)
+}
+
+.welcome i {
+  font-size:4rem;
+  opacity:.3;
+  margin-bottom:20px
+}
+
+.date-group {
+  margin-bottom:32px
+}
+
+.date-label {
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  margin-bottom:12px;
+  padding-left:4px
+}
+
+.diary-card {
+  background:var(--card);
+  border-radius:var(--r);
+  padding:22px 26px;
+  margin-bottom:16px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+  cursor:pointer;
+  border:1px solid var(--border);
+  transition:transform .15s,box-shadow .15s
+}
+
+.diary-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 10px 40px rgba(0,0,0,.12)
+}
+
+.diary-card-title {
+  font-size:1.35rem;
+  font-weight:700;
+  margin-bottom:8px
+}
+
+.diary-card-content {
+  font-size:.98rem;
+  line-height:1.7;
+  white-space:pre-wrap;
+  word-wrap:break-word
+}
+
+.diary-card-meta {
+  display:flex;
+  gap:12px;
+  margin-top:14px;
+  font-size:.75rem;
+  color:var(--muted)
+}
+
+/* ============ 日记卡片「⋯」快捷操作 ============ */
+.diary-card {
+  position:relative
+}
+
+/* 收藏星标：左上角（黄色实心） */
+.card-fav {
+  position:absolute;
+  top:14px;
+  left:16px;
+  color:#f0b429;
+  font-size:.88rem;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))
+}
+
+/* 有星标时标题右移让位，避免重叠 */
+.diary-card:has(.card-fav) .diary-card-title {
+  padding-left:20px
+}
+
+/* 不支持 :has() 时的退路：直接给标题整体留白 */
+.diary-card-title {
+  position:relative
+}
+
+/* ⋯ 按钮：右下角，hover 才显形 */
+.card-more {
+  position:absolute;
+  right:12px;
+  bottom:10px;
+  width:28px;
+  height:28px;
+  border:none;
+  background:transparent;
+  border-radius:50%;
+  color:var(--muted);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transition:opacity .16s,background .16s,color .16s;
+  font-size:.9rem
+}
+
+.diary-card:hover .card-more,
+.card-more:focus-visible {
+  opacity:1
+}
+
+.card-more:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+/* 菜单：复用 .gf-more-menu 的视觉，独立定位逻辑 */
+.card-menu {
+  position:fixed;
+  z-index:900;
+  min-width:150px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  opacity:0;
+  transform:translateY(-6px) scale(.96);
+  transform-origin:top left;
+  transition:opacity .15s ease,transform .15s cubic-bezier(.2,.9,.3,1.2)
+}
+
+.card-menu.open {
+  opacity:1;
+  transform:translateY(0) scale(1)
+}
+
+.card-menu.leaving {
+  pointer-events:none
+}
+
+.card-menu button {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:9px 10px;
+  border:none;
+  background:transparent;
+  border-radius:9px;
+  font-size:.84rem;
+  color:var(--text);
+  cursor:pointer;
+  text-align:left;
+  font-family:inherit
+}
+
+.card-menu button:hover {
+  background:var(--hover)
+}
+
+.card-menu button i {
+  width:14px;
+  text-align:center;
+  color:var(--muted);
+  flex:0 0 auto
+}
+
+.card-menu button.danger,
+.card-menu button.danger i {
+  color:#c0392b
+}
+
+.card-menu .cm-sep {
+  height:1px;
+  background:var(--border);
+  margin:3px 4px
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .card-menu{transition:none}
+}
+
+/* 触屏没有 hover：⋯ 常显 */
+@media (hover:none) {
+  .card-more{opacity:.55}
+}
+
+/* ============ 标签 ============ */
+.card-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:10px
+}
+
+.tag {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border-radius:999px;
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-size:.71rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s,transform .15s;
+  border:1px solid transparent
+}
+
+.tag i {
+  font-size:.62rem;
+  opacity:.75
+}
+
+.tag:hover {
+  background:var(--accent);
+  color:#fff;
+  transform:translateY(-1px)
+}
+
+.tag:hover i {
+  opacity:1
+}
+
+/* 标签筛选提示条 */
+.tag-filter-bar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 14px;
+  margin-bottom:14px;
+  border-radius:999px;
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-size:.8rem;
+  font-weight:600
+}
+
+.tag-filter-bar button {
+  margin-left:auto;
+  border:none;
+  background:transparent;
+  color:var(--accent);
+  font-size:.75rem;
+  cursor:pointer;
+  text-decoration:underline;
+  font-family:inherit
+}
+
+/* ============ 私密容器视图 ============ */
+.vault-bar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+  min-width:0
+}
+
+.vb-title {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:.9rem;
+  font-weight:700;
+  min-width:0;              /* 关键：允许收缩，否则长标题会把按钮挤出屏幕 */
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis
+}
+
+.vb-title i {
+  color:var(--accent)
+}
+
+.vb-actions {
+  margin-left:auto;
+  display:flex;
+  gap:7px;
+  flex:0 0 auto
+}
+
+/* 窄屏：按钮只留图标，省出横向空间 */
+@media (max-width:430px) {
+  .vb-actions .new-btn {
+    padding:6px 10px;
+    font-size:.78rem
+  }
+  .vb-actions .nb-hide {
+    display:none
+  }
+}
+
+.vb-actions .ghost {
+  background:transparent;
+  color:var(--sub);
+  border:1px solid var(--border)
+}
+
+.vault-list {
+  display:flex;
+  flex-direction:column;
+  gap:12px
+}
+
+.vault-card {
+  position:relative;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:16px 18px 26px;
+  cursor:pointer;
+  transition:transform .15s,box-shadow .15s
+}
+
+.vault-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(0,0,0,.07)
+}
+
+.vault-empty {
+  text-align:center;
+  padding:36px 16px;
+  color:var(--muted)
+}
+
+.vault-empty i {
+  font-size:2rem;
+  margin-bottom:10px;
+  color:var(--accent)
+}
+
+.vault-empty p {
+  font-size:.88rem;
+  margin-top:6px
+}
+
+.ve-sub {
+  font-size:.76rem !important;
+  color:var(--muted)
+}
+
+.vault-title-input {
+  flex:1;
+  border:none;
+  background:transparent;
+  font-size:1rem;
+  font-weight:700;
+  font-family:inherit;
+  outline:none;
+  color:var(--text);
+  min-width:0
+}
+
+.vault-editor {
+  display:block;
+  width:100%;
+  /* 不用固定 vh：顶栏+分组栏已占去约 140px，52vh 在手机上会撑出屏幕 */
+  height:calc(100vh - 260px);
+  min-height:180px;
+  max-height:60vh;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:14px 16px;
+  font-size:.95rem;
+  line-height:1.8;
+  font-family:inherit;
+  outline:none;
+  background:var(--card);
+  color:var(--text);
+  resize:vertical;
+  box-sizing:border-box
+}
+
+.vault-editor:focus {
+  border-color:var(--accent)
+}
+
+.sq-lock {
+  color:var(--muted)
+}
+
+.sq-item.active .sq-lock {
+  color:var(--accent)
+}
+
+/* 私密容器：整体防溢出 */
+.vault-card {
+  padding:14px 16px 24px
+}
+
+.vault-title-input {
+  min-width:0
+}
+
+/* 窄屏进一步压缩 */
+@media (max-width:430px) {
+  .vault-bar{ margin-bottom:12px; padding-bottom:9px }
+  .vault-editor{ height:calc(100vh - 230px); padding:12px 14px }
+  .vault-empty{ padding:28px 12px }
+}
+
+@media (max-width:360px) {
+  .vb-title{ font-size:.85rem }
+  .vault-editor{ height:calc(100vh - 215px) }
+}
+
+/* 锁定按钮：小圆点，比带文字的胶囊省一半横向空间 */
+.vb-lock {
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--sub);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex:0 0 auto;
+  font-size:.8rem;
+  transition:background .15s,color .15s
+}
+
+.vb-lock:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+@media (max-width:430px) {
+  .vb-lock{ width:30px; height:30px }
+}
+</style>
+<style>
+/* 05-reader.css — 阅读模式 / 编辑 FAB */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.reader {
+  position:fixed;
+  inset:0;
+  background:var(--bg);
+  z-index:300;
+  overflow-y:auto;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .3s
+}
+
+.reader.open {
+  opacity:1;
+  visibility:visible
+}
+
+.reader-nav {
+  position:sticky;
+  top:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 24px;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border)
+}
+
+.reader-body {
+  max-width:680px;
+  margin:0 auto;
+  padding:40px 24px 80px
+}
+
+.reader-title {
+  font-size:2rem;
+  font-weight:800;
+  margin-bottom:12px
+}
+
+.reader-meta {
+  font-size:.85rem;
+  color:var(--muted);
+  margin-bottom:32px
+}
+
+.reader-content {
+  font-size:1.1rem;
+  line-height:1.9;
+  white-space:pre-wrap;
+  word-wrap:break-word
+}
+
+.fab-edit {
+  position:fixed;
+  right:24px;
+  bottom:24px;
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  font-size:1.3rem;
+  cursor:pointer;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  z-index:350;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  transition:transform .2s
+}
+
+.fab-edit:hover {
+  transform:scale(1.08)
+}
+
+.fab-edit.show {
+  display:flex
+}
+</style>
+<style>
+/* 06-editor.css — 编辑器 / 工具栏 / 高亮 / 预览 / AI 菜单 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.fab-ai {
+  position:fixed;
+  right:24px;
+  bottom:24px;
+  width:58px;
+  height:58px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  z-index:420;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-size:1.4rem;
+  color:#fff;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  box-shadow:0 10px 30px rgba(99,102,241,.4);
+  transition:transform .2s,box-shadow .2s
+}
+
+.fab-ai:hover {
+  transform:scale(1.08);
+  box-shadow:0 14px 40px rgba(99,102,241,.55)
+}
+
+.fab-ai.show {
+  display:flex;
+  animation:fabIn .25s ease
+}
+
+@keyframes fabIn {
+  from{opacity:0;
+  transform:scale(.6)}to{opacity:1;
+  transform:scale(1)}
+}
+
+.fab-ai .fa-wand-magic-sparkles {
+  transition:transform .3s
+}
+
+.fab-ai:hover .fa-wand-magic-sparkles {
+  transform:rotate(15deg) scale(1.1)
+}
+
+/* AI 半屏浮层：点击遮罩（空白处）即回到编辑页 */
+.ai-scrim {
+  position:fixed;
+  inset:0;
+  z-index:420;
+  background:rgba(15,23,20,.28);
+  backdrop-filter:blur(2px);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .2s
+}
+
+.ai-scrim.show {
+  opacity:1;
+  visibility:visible
+}
+
+/* 覆盖 .ai-menu 的小浮层定位：改为底部半屏抽屉 */
+.ai-menu.ai-panel {
+  right:0;
+  bottom:0;
+  left:0;
+  width:auto;
+  height:50vh;
+  max-height:50vh;
+  border-radius:20px 20px 0 0;
+  border-left:none;
+  border-right:none;
+  border-bottom:none;
+  z-index:421;
+  padding:8px 0 calc(10px + env(safe-area-inset-bottom));
+  overflow-y:auto;
+  transform:translateY(100%);
+  box-shadow:0 -12px 40px rgba(0,0,0,.18)
+}
+
+.ai-menu.ai-panel.show {
+  transform:translateY(0)
+}
+
+/* 抽屉内的标题 / 条目 / 输入区适配宽屏内容区 */
+.ai-panel .ai-menu-title {
+  padding:10px 18px 6px;
+  font-size:.74rem
+}
+
+.ai-panel .ai-menu-item {
+  padding:13px 18px;
+  font-size:.95rem
+}
+
+.ai-panel .ai-instruction {
+  margin:4px 18px 0
+}
+
+.ai-panel .ai-menu-foot {
+  padding:8px 18px 4px
+}
+
+/* 抽屉顶部小把手 */
+.ai-panel::before {
+  content:"";
+  display:block;
+  width:36px;
+  height:4px;
+  border-radius:999px;
+  background:var(--border);
+  margin:6px auto 2px
+}
+
+@media (max-width:600px) {
+  .ai-menu.ai-panel{height:56vh;max-height:56vh}
+}
+
+.ai-menu {
+  position:fixed;
+  right:24px;
+  bottom:96px;
+  width:240px;
+  background:var(--card);
+  border-radius:16px;
+  box-shadow:0 16px 50px rgba(0,0,0,.18);
+  border:1px solid var(--border);
+  z-index:421;
+  padding:10px;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(10px) scale(.96);
+  transition:opacity .18s,transform .18s
+}
+
+.ai-menu.show {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1)
+}
+
+.ai-menu-title {
+  font-size:.72rem;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:var(--muted);
+  padding:8px 10px 4px
+}
+
+.ai-menu-item {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  width:100%;
+  border:none;
+  background:transparent;
+  padding:11px 10px;
+  border-radius:10px;
+  font-size:.92rem;
+  cursor:pointer;
+  color:var(--text);
+  text-align:left;
+  transition:background .15s
+}
+
+.ai-menu-item:hover {
+  background:var(--bg)
+}
+
+.ai-menu-item i {
+  width:20px;
+  text-align:center;
+  color:var(--accent)
+}
+
+.ai-menu-divider {
+  height:1px;
+  background:var(--border);
+  margin:6px 4px
+}
+
+.ai-menu-foot {
+  font-size:.7rem;
+  color:var(--muted);
+  padding:6px 10px 2px
+}
+
+.ai-menu-item.mc-disabled {
+  opacity:.38;
+  cursor:default
+}
+
+.ai-menu-item.mc-disabled:hover {
+  background:transparent
+}
+
+.ai-menu-item span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+
+#moveCopyMenu.show {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1)
+}
+
+#moveCopyMenu.show ~ * #btnMoveCopy,body:has(#moveCopyMenu.show) #btnMoveCopy,body:has(#moveCopyMenu.show) #btnMoveCopyEdit {
+  color:var(--accent)
+}
+
+.ai-instruction {
+  display:flex;
+  gap:8px;
+  padding:8px
+}
+
+.ai-instruction input {
+  flex:1;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 11px;
+  font-size:.88rem;
+  outline:none;
+  background:var(--bg);
+  color:var(--text);
+  font-family:inherit
+}
+
+.ai-instruction input:focus {
+  border-color:var(--accent)
+}
+
+.ai-instruction button {
+  border:none;
+  background:var(--accent);
+  color:#fff;
+  border-radius:10px;
+  padding:0 14px;
+  cursor:pointer;
+  font-size:.88rem;
+  transition:opacity .15s
+}
+
+.ai-instruction button:hover {
+  opacity:.9
+}
+
+.editor {
+  position:fixed;
+  inset:0;
+  background:var(--card);
+  z-index:400;
+  display:flex;
+  flex-direction:column;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .3s
+}
+
+.editor.open {
+  opacity:1;
+  visibility:visible
+}
+
+.editor-nav {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 24px;
+  border-bottom:1px solid var(--border)
+}
+
+.editor-body {
+  flex:1;
+  max-width:760px;
+  width:100%;
+  margin:0 auto;
+  padding:28px 24px;
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto
+}
+
+.editor-title {
+  font-size:1.7rem;
+  font-weight:700;
+  border:none;
+  outline:none;
+  background:transparent;
+  margin-bottom:20px
+}
+
+.editor-content {
+  flex:1;
+  border:none;
+  outline:none;
+  resize:none;
+  font-size:1.05rem;
+  line-height:1.8;
+  font-weight:400;
+  background:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  min-height:300px
+}
+
+.md-toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  padding:8px 10px;
+  margin-bottom:14px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  position:sticky;
+  top:0;
+  z-index:5
+}
+
+.md-toolbar button {
+  width:34px;
+  height:34px;
+  border:none;
+  background:transparent;
+  border-radius:8px;
+  cursor:pointer;
+  color:var(--text);
+  font-size:.92rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:background .15s,color .15s;
+  position:relative
+}
+
+.md-toolbar button:hover {
+  background:var(--accent-l);
+  color:var(--accent)
+}
+
+.md-toolbar button.active {
+  background:var(--accent);
+  color:#fff
+}
+
+.md-toolbar button sub {
+  position:absolute;
+  bottom:3px;
+  right:4px;
+  font-size:.5rem;
+  opacity:.65
+}
+
+.md-tb-sep {
+  width:1px;
+  height:20px;
+  background:var(--border);
+  margin:0 3px
+}
+
+.md-input-wrap {
+  position:relative;
+  flex:1;
+  min-height:300px
+}
+
+.md-highlight,.editor-content {
+  font-size:1.05rem;
+  line-height:1.8;
+  font-family:inherit;
+  tab-size:4
+}
+
+.md-highlight {
+  position:absolute;
+  inset:0;
+  padding:0;
+  margin:0;
+  border:none;
+  overflow:hidden;
+  pointer-events:none;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  color:var(--text);
+  z-index:1;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  box-sizing:border-box;
+  letter-spacing:normal;
+  tab-size:4;
+  -moz-tab-size:4
+}
+
+.md-input-wrap .editor-content {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  background:transparent;
+  color:transparent;
+  caret-color:var(--text);
+  z-index:2;
+  resize:none
+}
+
+.md-input-wrap .editor-content::selection {
+  background:var(--accent-l);
+  color:transparent
+}
+
+.md-h1,.md-h2,.md-h3,.md-h4 {
+  color:var(--accent);
+  font-weight:700
+}
+
+.md-h-codeblock {
+  color:#a16207;
+  font-weight:600
+}
+
+.md-h-code-inner {
+  color:#6b7280
+}
+
+.md-h-quote {
+  color:#16a34a
+}
+
+.md-h-list,.md-h-task {
+  color:#d97706
+}
+
+.md-h-bold {
+  color:#be185d;
+  font-weight:700
+}
+
+.md-h-italic {
+  color:#9333ea;
+  font-style:italic
+}
+
+.md-h-strike {
+  text-decoration:line-through;
+  color:#9ca3af
+}
+
+.md-h-code {
+  background:rgba(99,102,241,.12);
+  color:#4f46e5;
+  border-radius:4px;
+  padding:0 3px;
+  font-family:'SF Mono','Cascadia Code','Consolas',monospace
+}
+
+.md-h-codeblock,.md-h-code-inner {
+  font-family:'SF Mono','Cascadia Code','Consolas',monospace
+}
+
+.md-h-link,.md-h-img {
+  color:#2563eb
+}
+
+.md-h-hr {
+  color:#9ca3af
+}
+
+[data-theme="dark"] .md-h-code-inner,[data-theme="dark"] .md-h-strike,[data-theme="dark"] .md-h-hr {
+  color:#6b7280
+}
+
+[data-theme="dark"] .md-h-quote {
+  color:#4ade80
+}
+
+[data-theme="dark"] .md-h-list,[data-theme="dark"] .md-h-task {
+  color:#fbbf24
+}
+
+[data-theme="dark"] .md-h-bold {
+  color:#f472b6
+}
+
+[data-theme="dark"] .md-h-codeblock {
+  color:#fde68a
+}
+
+[data-theme="dark"] .md-h-code {
+  background:rgba(129,140,248,.2);
+  color:#c7d2fe
+}
+
+[data-theme="dark"] .md-h-link,[data-theme="dark"] .md-h-img {
+  color:#60a5fa
+}
+
+.md-input-wrap.with-preview {
+  min-width:0
+}
+
+.md-preview {
+  overflow-y:auto;
+  animation:fadeIn .2s
+}
+
+.editor-body.ed-split {
+  flex-direction:row;
+  align-items:flex-start;
+  gap:0
+}
+
+.editor-body.ed-split .editor-title,.editor-body.ed-split .md-toolbar {
+  width:100%
+}
+
+.editor-body.ed-split .md-input-wrap {
+  width:50%;
+  flex:none
+}
+
+.editor-body.ed-split .md-preview {
+  width:50%;
+  height:100%;
+  padding:0 4px 0 20px;
+  border-left:1px solid var(--border)
+}
+
+.editor-body.ed-stack {
+  flex-direction:column
+}
+
+.editor-body.ed-stack .editor-title,.editor-body.ed-stack .md-toolbar {
+  width:100%
+}
+
+.editor-body.ed-stack .md-input-wrap {
+  width:100%;
+  flex:1 1 55%;
+  min-height:0
+}
+
+.editor-body.ed-stack .md-preview {
+  width:100%;
+  flex:1 1 45%;
+  min-height:120px;
+  padding:12px 4px 0;
+  border-top:1px solid var(--border);
+  border-left:none
+}
+
+.md-preview {
+  white-space:normal;
+  word-wrap:break-word;
+  overflow-wrap:break-word;
+  line-height:1.8;
+  color:var(--text)
+}
+
+.md-preview h1,.md-preview h2,.md-preview h3 {
+  line-height:1.35;
+  font-weight:700;
+  color:var(--text);
+  margin:1em 0 .5em;
+  white-space:normal
+}
+
+.md-preview h1 {
+  font-size:1.7rem
+}
+
+.md-preview h2 {
+  font-size:1.35rem
+}
+
+.md-preview h3 {
+  font-size:1.12rem;
+  color:var(--accent)
+}
+
+.md-preview p {
+  margin:.6em 0
+}
+
+.md-preview strong {
+  font-weight:700
+}
+
+.md-preview em {
+  font-style:italic
+}
+
+.md-preview s {
+  color:var(--muted)
+}
+
+.md-preview ul,.md-preview ol {
+  margin:.6em 0;
+  padding-left:1.6em
+}
+
+.md-preview li {
+  margin:.25em 0
+}
+
+.md-preview a {
+  color:var(--accent)
+}
+
+.md-preview pre {
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  overflow-x:auto
+}
+
+.md-preview pre code {
+  white-space:pre
+}
+
+.md-preview code {
+  font-family:'SF Mono','Cascadia Code',monospace
+}
+
+.md-preview blockquote {
+  border-left:4px solid var(--accent);
+  margin:8px 0;
+  padding:4px 12px;
+  color:var(--muted)
+}
+
+.md-preview img {
+  max-width:100%;
+  border-radius:10px
+}
+
+.md-toolbar button sub {
+  pointer-events:none
+}
+</style>
+<style>
+/* 07-settings.css — 设置面板 / 开关 / AI 配置 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.panel {
+  position:fixed;
+  top:0;
+  right:-400px;
+  width:400px;
+  max-width:100%;
+  height:100vh;
+  background:var(--card);
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  z-index:501;
+  display:flex;
+  flex-direction:column;
+  transition:right .3s ease
+}
+
+.panel.open {
+  right:0
+}
+
+.panel-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:20px 24px;
+  border-bottom:1px solid var(--border)
+}
+
+.panel-body {
+  flex:1;
+  overflow-y:auto;
+  padding:20px 24px
+}
+
+.group {
+  margin-bottom:28px
+}
+
+.group h3 {
+  font-size:.8rem;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:var(--muted);
+  margin-bottom:10px
+}
+
+.item {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:13px 0;
+  border-bottom:1px solid var(--border)
+}
+
+.item-label {
+  font-size:.93rem
+}
+
+.desc {
+  font-size:.76rem;
+  color:var(--muted);
+  margin-top:2px
+}
+
+.toggle {
+  position:relative;
+  width:46px;
+  height:25px;
+  background:var(--border);
+  border-radius:13px;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:background .2s
+}
+
+.toggle.active {
+  background:var(--accent)
+}
+
+.toggle::after {
+  content:'';
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:19px;
+  height:19px;
+  background:#fff;
+  border-radius:50%;
+  transition:transform .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.2)
+}
+
+.toggle.active::after {
+  transform:translateX(21px)
+}
+
+.ai-input {
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:var(--rs);
+  background:var(--card);
+  font-size:.9rem;
+  margin-top:6px;
+  font-family:inherit
+}
+
+.ai-input:focus {
+  outline:none;
+  border-color:var(--accent)
+}
+
+.ai-status {
+  font-size:.76rem;
+  margin-top:8px;
+  color:var(--muted)
+}
+
+.ai-status.ok {
+  color:var(--ok)
+}
+
+.ai-status.err {
+  color:var(--danger)
+}
+
+.ai-status i {
+  margin-right:4px
+}
+</style>
+<style>
+/* 08-modals.css — 弹窗 / 分享 / 导入 / 确认 / 提示条 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.modal-overlay {
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.4);
+  z-index:600;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  visibility:hidden;
+  transition:all .3s;
+  padding:16px
+}
+
+.modal-overlay.open {
+  opacity:1;
+  visibility:visible
+}
+
+.modal {
+  background:var(--card);
+  border-radius:var(--r);
+  width:100%;
+  max-width:480px;
+  max-height:90vh;
+  overflow:hidden;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  transform:scale(.95);
+  transition:transform .3s
+}
+
+.modal-overlay.open .modal {
+  transform:scale(1)
+}
+
+.modal-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 22px;
+  border-bottom:1px solid var(--border)
+}
+
+.modal-body {
+  padding:22px;
+  overflow-y:auto;
+  max-height:60vh
+}
+
+.url-box {
+  display:flex;
+  gap:8px;
+  margin-bottom:18px
+}
+
+.url-input {
+  flex:1;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:var(--rs);
+  font-size:.82rem;
+  outline:none;
+  background:var(--bg)
+}
+
+.copy-btn {
+  padding:10px 16px;
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  border-radius:var(--rs);
+  cursor:pointer;
+  font-size:.85rem
+}
+
+.copy-btn:hover {
+  background:var(--accent-d)
+}
+
+.qr {
+  text-align:center;
+  padding:16px;
+  background:var(--bg);
+  border-radius:var(--rs)
+}
+
+#qrcode {
+  display:inline-block;
+  padding:12px;
+  background:#fff;
+  border-radius:var(--rs)
+}
+
+.notice {
+  position:fixed;
+  top:0;
+  left:50%;
+  transform:translateX(-50%) translateY(-100%);
+  background:var(--ok);
+  color:#fff;
+  padding:12px 22px;
+  border-radius:0 0 var(--rs) var(--rs);
+  font-size:.88rem;
+  z-index:999;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1)
+}
+
+.notice.show {
+  transform:translateX(-50%) translateY(0)
+}
+
+.confirm-body {
+  padding:22px;
+  font-size:.95rem;
+  line-height:1.6
+}
+
+.confirm-actions {
+  display:flex;
+  gap:10px;
+  padding:0 22px 22px;
+  justify-content:flex-end
+}
+
+.confirm-actions button {
+  padding:9px 20px;
+  border:none;
+  border-radius:var(--rs);
+  font-size:.9rem;
+  cursor:pointer;
+  font-weight:600
+}
+
+.confirm-cancel {
+  background:var(--hover);
+  color:var(--text)
+}
+
+.confirm-ok {
+  background:var(--accent);
+  color:#fff
+}
+
+.confirm-ok.danger {
+  background:var(--danger)
+}
+
+/* ============ 分享：长链 / 短链 分段切换（胶囊风格） ============ */
+.seg {
+  display:inline-flex;
+  gap:2px;
+  padding:3px;
+  background:var(--bg);
+  border-radius:999px;
+  margin-bottom:10px
+}
+
+.seg-btn {
+  border:none;
+  background:transparent;
+  padding:5px 15px;
+  border-radius:999px;
+  font-size:.8rem;
+  font-weight:600;
+  color:var(--sub);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:background .16s,color .16s;
+  font-family:inherit
+}
+
+.seg-btn:hover {
+  color:var(--text)
+}
+
+.seg-btn.active {
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(46,125,99,.25)
+}
+
+.seg-btn i {
+  font-size:.75rem
+}
+
+/* ---- 提示条：图标 + 标题/说明两行，字号整体收小 ---- */
+.hint {
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+  background:var(--bg);
+  border-radius:10px;
+  padding:8px 11px;
+  margin-bottom:10px;
+  line-height:1.5
+}
+
+.hint-ico {
+  font-size:.8rem;
+  color:var(--accent);
+  margin-top:2px;
+  flex:0 0 auto
+}
+
+.hint-body {
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  min-width:0
+}
+
+.hint-body b {
+  font-size:.76rem;
+  font-weight:600;
+  color:var(--text)
+}
+
+.hint-body small {
+  font-size:.7rem;
+  color:var(--sub);
+  line-height:1.5
+}
+
+.hint.warn {
+  background:rgba(217,131,36,.09)
+}
+
+.hint.warn .hint-ico {
+  color:#d98324
+}
+
+.hint.warn .hint-body b {
+  color:#8a5a20
+}
+
+/* ---- 开关（替代原生 checkbox）---- */
+.switch-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 11px;
+  border-radius:10px;
+  background:var(--bg);
+  margin-bottom:10px;
+  cursor:pointer;
+  user-select:none;
+  transition:background .15s
+}
+
+.switch-row:hover {
+  background:var(--hover)
+}
+
+.switch-text {
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  min-width:0
+}
+
+.switch-text b {
+  font-size:.78rem;
+  font-weight:600;
+  color:var(--text)
+}
+
+.switch-text small {
+  font-size:.69rem;
+  color:var(--sub)
+}
+
+/* 原生 input 视觉隐藏但保留可访问性与键盘可达 */
+.switch-row input[type="checkbox"] {
+  position:absolute;
+  opacity:0;
+  width:1px;
+  height:1px;
+  margin:0;
+  pointer-events:none
+}
+
+.switch {
+  position:relative;
+  flex:0 0 auto;
+  width:40px;
+  height:23px;
+  border-radius:999px;
+  background:var(--border);
+  transition:background .2s
+}
+
+.switch::after {
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+  transition:transform .2s
+}
+
+.switch-row input:checked ~ .switch {
+  background:var(--accent)
+}
+
+.switch-row input:checked ~ .switch::after {
+  transform:translateX(17px)
+}
+
+/* 键盘聚焦时给开关描边（原生 input 被隐藏，需手动补） */
+.switch-row input:focus-visible ~ .switch {
+  outline:2px solid var(--accent);
+  outline-offset:2px
+}
+
+/* ---- 口令输入 ---- */
+.share-pwd {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin-bottom:10px
+}
+
+.share-pwd input {
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 11px;
+  font-size:.85rem;
+  font-family:inherit;
+  outline:none;
+  background:var(--bg)
+}
+
+.share-pwd input:focus {
+  border-color:var(--accent)
+}
+
+.pwd-tip {
+  font-size:.68rem;
+  color:var(--muted)
+}
+
+.share-gen {
+  width:100%;
+  justify-content:center;
+  font-size:.85rem;
+  padding:8px 14px
+}
+
+.share-gen:disabled {
+  opacity:.6;
+  cursor:default
+}
+
+/* ============ 「链接打不开」整页 ============ */
+.dead-view {
+  position:fixed;
+  inset:0;
+  z-index:9000;
+  background:var(--bg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  overflow-y:auto
+}
+
+.dead-view[hidden] {
+  display:none
+}
+
+.dead-card {
+  max-width:400px;
+  width:100%;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:32px 26px 26px;
+  text-align:center;
+  box-shadow:0 16px 50px rgba(0,0,0,.1)
+}
+
+.dead-icon {
+  font-size:2.6rem;
+  color:var(--muted);
+  margin-bottom:14px
+}
+
+.dead-card h2 {
+  font-size:1.2rem;
+  font-weight:700;
+  margin-bottom:8px
+}
+
+.dead-sub {
+  font-size:.86rem;
+  color:var(--sub);
+  margin-bottom:16px
+}
+
+.dead-reasons {
+  list-style:none;
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  margin-bottom:18px
+}
+
+.dead-reasons li {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:.85rem;
+  color:var(--sub);
+  background:var(--bg);
+  border-radius:10px;
+  padding:9px 12px
+}
+
+.dead-reasons i {
+  width:16px;
+  text-align:center;
+  color:var(--muted);
+  flex:0 0 auto
+}
+
+.dead-code {
+  font-size:.72rem;
+  color:var(--muted);
+  background:var(--bg);
+  border-radius:8px;
+  padding:8px 10px;
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex-wrap:wrap
+}
+
+.dead-code code {
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--text);
+  user-select:all;
+  word-break:break-all
+}
+
+.dead-mine {
+  background:var(--accent-l);
+  border-radius:12px;
+  padding:12px;
+  font-size:.84rem;
+  color:var(--accent-d);
+  margin-bottom:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  align-items:center
+}
+
+.dead-mine .new-btn {
+  width:100%;
+  justify-content:center
+}
+
+.dead-actions {
+  display:flex;
+  flex-direction:column;
+  gap:8px
+}
+
+.new-btn.ghost {
+  background:transparent;
+  color:var(--sub);
+  border:1px solid var(--border);
+  width:100%;
+  justify-content:center
+}
+
+.new-btn.ghost:hover {
+  background:var(--bg);
+  color:var(--text)
+}
+/* ---- 设置面板：应用网址输入 ---- */
+#setShareBase {
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 11px;
+  font-size:.85rem;
+  font-family:inherit;
+  outline:none;
+  background:var(--bg);
+  color:var(--text)
+}
+
+#setShareBase:focus {
+  border-color:var(--accent)
+}
+
+.share-hint b {
+  font-weight:600;
+  color:var(--text);
+  word-break:break-all
+}
+
+/* 设置面板：应用网址输入 */
+.set-input {
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 11px;
+  font-size:.85rem;
+  font-family:inherit;
+  outline:none;
+  background:var(--bg);
+  margin-top:2px
+}
+
+.set-input:focus {
+  border-color:var(--accent)
+}
+
+.share-hint b {
+  font-weight:600;
+  color:var(--accent-d);
+  word-break:break-all
+}
+
+/* ============ BETA 标记（短链功能尚不稳定） ============ */
+.beta {
+  display:inline-block;
+  margin-left:5px;
+  padding:1px 5px;
+  border-radius:999px;
+  background:rgba(217,131,36,.16);
+  color:#b06a1c;
+  font-size:.58rem;
+  font-weight:700;
+  letter-spacing:.04em;
+  line-height:1.5;
+  vertical-align:super;
+  text-transform:uppercase
+}
+
+.beta-hint {
+  background:rgba(217,131,36,.08)
+}
+
+.beta-hint .hint-ico {
+  color:#d98324
+}
+
+.beta-hint .hint-body b {
+  color:#8a5a20
+}
+
+/* ============ 输入型对话框（promptDialog） ============ */
+.prompt-modal {
+  max-width:420px
+}
+
+.prompt-actions {
+  display:flex;
+  gap:10px;
+  margin-top:16px
+}
+
+.prompt-actions .new-btn {
+  flex:1;
+  justify-content:center
+}
+
+.prompt-actions .ghost {
+  background:transparent;
+  color:var(--sub);
+  border:1px solid var(--border)
+}
+
+.prompt-actions .ghost:hover {
+  background:var(--bg);
+  color:var(--text)
+}
+
+/* ============ 标签编辑器 ============ */
+.tag-modal {
+  max-width:440px
+}
+
+.tag-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  min-height:34px;
+  align-items:center
+}
+
+.chip {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 8px 5px 11px;
+  border-radius:999px;
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-size:.78rem;
+  font-weight:600
+}
+
+.chip button {
+  border:none;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+  font-size:.7rem;
+  opacity:.6;
+  padding:0;
+  display:flex;
+  align-items:center
+}
+
+.chip button:hover {
+  opacity:1
+}
+
+.tag-empty {
+  font-size:.78rem;
+  color:var(--muted)
+}
+
+.tag-add {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:14px;
+  padding:6px 6px 6px 12px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--bg);
+  transition:border-color .15s
+}
+
+.tag-add:focus-within {
+  border-color:var(--accent)
+}
+
+.tag-add > i {
+  color:var(--muted);
+  font-size:.75rem
+}
+
+.tag-add input {
+  flex:1;
+  border:none;
+  background:transparent;
+  outline:none;
+  font-size:.85rem;
+  font-family:inherit;
+  color:var(--text);
+  min-width:0
+}
+
+.tag-add .new-btn {
+  padding:6px 14px;
+  font-size:.8rem;
+  border-radius:999px
+}
+
+.tag-suggest {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:12px;
+  align-items:center
+}
+
+.sug-label {
+  font-size:.72rem;
+  color:var(--muted)
+}
+
+.sug {
+  border:1px dashed var(--border);
+  background:transparent;
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:.72rem;
+  color:var(--sub);
+  cursor:pointer;
+  font-family:inherit;
+  transition:all .15s
+}
+
+.sug:hover {
+  border-style:solid;
+  border-color:var(--accent);
+  color:var(--accent-d);
+  background:var(--accent-l)
+}
+
+/* ============ 私密容器 ============ */
+.vault-modal {
+  max-width:400px;
+  width:calc(100vw - 32px)   /* 窄屏不留白边溢出 */
+}
+
+@media (max-width:430px) {
+  .vault-modal{ width:calc(100vw - 24px) }
+  .vault-tip{ font-size:.76rem; margin-bottom:12px }
+  .vault-field input{ padding:8px 10px; font-size:.85rem }
+  .vault-warn{ font-size:.7rem }
+  .vault-actions .new-btn{ font-size:.82rem; padding:8px 10px }
+}
+
+.vault-tip {
+  font-size:.8rem;
+  color:var(--sub);
+  line-height:1.65;
+  margin-bottom:14px
+}
+
+.vault-tip strong {
+  color:var(--text)
+}
+
+.vault-field {
+  display:block;
+  margin-bottom:12px
+}
+
+.vault-field span {
+  display:block;
+  font-size:.76rem;
+  color:var(--sub);
+  margin-bottom:5px;
+  font-weight:600
+}
+
+.vault-field input {
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 12px;
+  font-size:.88rem;
+  font-family:inherit;
+  outline:none;
+  background:var(--bg)
+}
+
+.vault-field input:focus {
+  border-color:var(--accent)
+}
+
+.vault-warn {
+  display:flex;
+  gap:7px;
+  align-items:flex-start;
+  font-size:.73rem;
+  color:#8a5a20;
+  background:rgba(217,131,36,.1);
+  border-radius:9px;
+  padding:8px 10px;
+  margin-bottom:14px;
+  line-height:1.55
+}
+
+.vault-warn i {
+  margin-top:2px;
+  color:#d98324
+}
+
+.vault-actions {
+  display:flex;
+  gap:9px
+}
+
+.vault-actions .new-btn {
+  flex:1;
+  justify-content:center
+}
+
+.vault-actions .ghost {
+  background:transparent;
+  color:var(--sub);
+  border:1px solid var(--border)
+}
+
+.vault-actions .ghost:hover {
+  background:var(--bg);
+  color:var(--text)
+}
+</style>
+<style>
+/* 09-custom-select.css — 美化下拉框（含响应式 @media） */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.cs-wrap {
+  position:relative;
+  user-select:none
+}
+
+.cs-trigger {
+  width:100%;
+  box-sizing:border-box;
+  padding:11px 40px 11px 14px;
+  background:var(--card);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  font-size:.92rem;
+  color:var(--text);
+  cursor:pointer;
+  text-align:left;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:border-color .2s,box-shadow .2s;
+  appearance:none;
+  outline:none
+}
+
+.cs-trigger:hover {
+  border-color:var(--accent)
+}
+
+.cs-trigger:focus,.cs-wrap.open .cs-trigger {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-l)
+}
+
+.cs-trigger .cs-caret {
+  position:absolute;
+  right:14px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  font-size:.8rem;
+  transition:transform .25s
+}
+
+.cs-wrap.open .cs-caret {
+  transform:translateY(-50%) rotate(180deg)
+}
+
+.cs-trigger .cs-badge {
+  width:22px;
+  height:22px;
+  border-radius:6px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.72rem;
+  font-weight:700;
+  color:#fff;
+  flex:0 0 auto
+}
+
+.cs-menu {
+  display:none;
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  z-index:60;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 12px 32px rgba(0,0,0,.12);
+  padding:6px;
+  overflow:hidden;
+  opacity:0;
+  transform:translateY(-8px) scale(.98);
+  transform-origin:top center;
+  pointer-events:none;
+  transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)
+}
+
+.cs-wrap.open .cs-menu {
+  display:block
+}
+
+.cs-wrap.open .cs-menu {
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto
+}
+
+.cs-opt {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:.9rem;
+  transition:background .15s;
+  opacity:0;
+  transform:translateY(-6px);
+  animation:csIn .22s forwards
+}
+
+.cs-wrap.open .cs-opt {
+  animation:csIn .22s forwards
+}
+
+.cs-opt:hover {
+  background:var(--accent-l)
+}
+
+.cs-opt.sel {
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-weight:600
+}
+
+.cs-opt .cs-check {
+  margin-left:auto;
+  opacity:0;
+  transform:scale(.5);
+  transition:all .18s;
+  color:var(--accent)
+}
+
+.cs-opt.sel .cs-check {
+  opacity:1;
+  transform:scale(1)
+}
+
+@keyframes csIn {
+  to{opacity:1;
+  transform:translateY(0)}
+}
+
+.cs-opt:nth-child(1) {
+  animation-delay:.02s
+}
+
+.cs-opt:nth-child(2) {
+  animation-delay:.05s
+}
+
+.cs-opt:nth-child(3) {
+  animation-delay:.08s
+}
+
+.cs-opt:nth-child(4) {
+  animation-delay:.11s
+}
+
+.cs-opt:nth-child(5) {
+  animation-delay:.14s
+}
+
+.cs-opt:nth-child(n+6) {
+  animation-delay:.16s
+}
+
+@media (max-width:600px) {
+  .main{padding:16px}.reader-title{font-size:1.6rem}
+}
+</style>
+<style>
+/* 10-groups.css — 分组胶囊条 / 操作菜单 / VS Code 风格文件树 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.group-panel {
+  z-index:502
+}
+
+/* ============ 分组胶囊条（TAB4 现代化改版） ============ */
+
+.group-bar {
+  padding:10px 4px 2px;
+  max-width:760px;
+  margin:0 auto
+}
+
+.group-tabs {
+  display:flex;
+  gap:4px;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:2px
+}
+
+.group-tabs::-webkit-scrollbar {
+  display:none
+}
+
+/* 胶囊：无边框、柔和高亮、选中为实心强调色 */
+.group-tab {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:.83rem;
+  line-height:1.4;
+  cursor:pointer;
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--sub);
+  transition:background .16s,color .16s,border-color .16s;
+  user-select:none;
+  white-space:nowrap;
+  flex-shrink:0
+}
+
+.group-tab:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+.group-tab.active {
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(46,125,99,.28)
+}
+
+.group-tab i.fa-folder-open,
+.group-tab i.fa-folder-closed,
+.group-tab i.fa-layer-group {
+  font-size:.78rem;
+  opacity:.85
+}
+
+.group-tab.folded {
+  opacity:.6
+}
+
+/* 计数徽章：未选中弱化，选中时半透明白底 */
+.group-tab .gt-count {
+  font-size:.7rem;
+  font-weight:600;
+  opacity:.7;
+  background:rgba(0,0,0,.06);
+  padding:0 6px;
+  border-radius:999px;
+  min-width:18px;
+  text-align:center
+}
+
+.group-tab.active .gt-count {
+  background:rgba(255,255,255,.25);
+  color:#fff;
+  opacity:.95
+}
+
+/* 更多按钮：默认隐藏，hover 或选中时才出现（减少视觉噪音） */
+.group-tab .gt-more {
+  margin-left:2px;
+  font-size:.72rem;
+  width:0;
+  opacity:0;
+  overflow:hidden;
+  transition:opacity .15s,width .15s
+}
+
+.group-tab:hover .gt-more,
+.group-tab.active .gt-more {
+  width:auto;
+  opacity:.7
+}
+
+.group-tab .gt-more:hover {
+  opacity:1
+}
+
+/* 新建分组：虚线胶囊 */
+.group-add {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:.8rem;
+  cursor:pointer;
+  color:var(--accent);
+  border:1px dashed var(--accent);
+  background:transparent;
+  transition:background .18s;
+  flex-shrink:0;
+  white-space:nowrap
+}
+
+.group-add:hover {
+  background:var(--accent-l)
+}
+
+.group-add.editing {
+  border-style:solid;
+  background:var(--accent-l);
+  cursor:default
+}
+
+.group-add input.group-add-input {
+  width:120px;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:.85rem;
+  color:var(--text);
+  font-family:inherit
+}
+
+.group-add input.group-add-input::placeholder {
+  color:var(--muted)
+}
+
+.group-add .gt-ok,.group-add .gt-cancel {
+  font-size:.8rem;
+  opacity:.7;
+  cursor:pointer
+}
+
+.group-add .gt-ok:hover {
+  opacity:1;
+  color:var(--accent)
+}
+
+.group-add .gt-cancel:hover {
+  opacity:1;
+  color:#e05
+}
+
+/* ============ 操作菜单 ============ */
+
+.gf-more-menu {
+  position:fixed;
+  z-index:900;
+  min-width:168px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  opacity:0;
+  transform:translateY(-6px) scale(.96);
+  transform-origin:top left;
+  /* 进出场动画：打开 .15s，关闭略快 .12s，退场带轻微上收 */
+  transition:opacity .15s ease,transform .15s cubic-bezier(.2,.9,.3,1.2)
+}
+
+.gf-more-menu.open {
+  opacity:1;
+  transform:translateY(0) scale(1)
+}
+
+/* 关闭时先移除 .open 触发淡出，180ms 后才真正 remove（见 closeGroupMore） */
+.gf-more-menu.leaving {
+  pointer-events:none
+}
+
+/* 无障碍：系统开启「减少动态效果」时直接关掉过渡 */
+@media (prefers-reduced-motion:reduce) {
+  .gf-more-menu{transition:none}
+}
+
+.gf-more-menu button {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:10px 12px;
+  border:none;
+  background:transparent;
+  border-radius:9px;
+  font-size:.88rem;
+  color:var(--text);
+  cursor:pointer;
+  font-family:inherit;
+  transition:background .12s;
+  text-align:left
+}
+
+.gf-more-menu button i {
+  width:16px;
+  text-align:center;
+  color:var(--sub);
+  font-size:.85rem
+}
+
+.gf-more-menu button:hover {
+  background:var(--accent-l)
+}
+
+.gf-more-menu button:hover i {
+  color:var(--accent)
+}
+
+.gf-more-menu button.danger {
+  color:#e05
+}
+
+.gf-more-menu button.danger i {
+  color:#e05
+}
+
+.gf-more-menu button.danger:hover {
+  background:rgba(224,80,80,.1)
+}
+
+.gf-more-menu .gm-sep {
+  height:1px;
+  background:var(--border);
+  margin:4px 2px
+}
+
+.group-add.editing.panel-add {
+  display:flex;
+  width:100%;
+  box-sizing:border-box;
+  margin-bottom:12px;
+  padding:9px 12px
+}
+
+.panel-add .group-add-input {
+  flex:1;
+  width:auto
+}
+
+/* ============ VS Code 风格文件树（TAB4 新增） ============ */
+
+.tree {
+  font-size:.86rem;
+  user-select:none;
+  margin-top:4px
+}
+
+/* 每行：chevron + 图标 + 名称 + 计数 + 悬浮操作 */
+.tree-row {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:26px;
+  padding-right:6px;
+  border-radius:5px;
+  cursor:pointer;
+  color:var(--text);
+  transition:background .1s;
+  position:relative
+}
+
+.tree-row:hover {
+  background:var(--hover)
+}
+
+.tree-row.selected {
+  background:var(--accent-l);
+  color:var(--accent-d)
+}
+
+/* chevron：折叠时朝右，展开时旋转 90° 朝下 */
+.tree-chevron {
+  width:14px;
+  flex:0 0 14px;
+  font-size:.62rem;
+  color:var(--muted);
+  text-align:center;
+  transition:transform .15s ease
+}
+
+.tree-chevron.open {
+  transform:rotate(90deg)
+}
+
+.tree-chevron.leaf {
+  visibility:hidden
+}
+
+.tree-icon {
+  width:15px;
+  flex:0 0 15px;
+  font-size:.8rem;
+  text-align:center;
+  color:var(--accent)
+}
+
+.tree-row.leaf .tree-icon {
+  color:var(--muted);
+  font-size:.74rem
+}
+
+.tree-label {
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+
+.tree-count {
+  font-size:.72rem;
+  color:var(--muted);
+  background:var(--bg);
+  padding:0 6px;
+  border-radius:999px;
+  flex:0 0 auto
+}
+
+.tree-badge {
+  font-size:.66rem;
+  color:var(--accent);
+  flex:0 0 auto
+}
+
+/* 操作按钮：VS Code 风格，hover 才显形 */
+.tree-actions {
+  display:flex;
+  gap:2px;
+  opacity:0;
+  transition:opacity .12s;
+  flex:0 0 auto
+}
+
+.tree-row:hover .tree-actions,
+.tree-row.selected .tree-actions {
+  opacity:1
+}
+
+.tree-act {
+  width:20px;
+  height:20px;
+  border:none;
+  background:transparent;
+  border-radius:4px;
+  color:var(--sub);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.72rem;
+  transition:background .12s,color .12s
+}
+
+.tree-act:hover {
+  background:var(--card);
+  color:var(--accent)
+}
+
+.tree-act.danger:hover {
+  color:#e05;
+  background:rgba(224,80,80,.1)
+}
+
+.tree-act:disabled {
+  opacity:.28;
+  cursor:default
+}
+
+.tree-act:disabled:hover {
+  background:transparent;
+  color:var(--sub)
+}
+
+/* 子节点容器 + 缩进引导线（VS Code 的 indent guide） */
+.tree-children {
+  margin-left:13px;
+  padding-left:8px;
+  border-left:1px solid var(--border);
+  display:none
+}
+
+.tree-children.open {
+  display:block
+}
+
+/* 空状态提示 */
+.tree-empty {
+  font-size:.76rem;
+  color:var(--muted);
+  padding:3px 0 3px 29px;
+  font-style:italic
+}
+
+/* 面板内的新建输入框 */
+.tree-new {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 9px;
+  border:1px dashed var(--accent);
+  border-radius:8px;
+  margin-bottom:10px;
+  background:transparent
+}
+
+.tree-new i {
+  color:var(--accent);
+  font-size:.8rem
+}
+
+.tree-new input {
+  flex:1;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:.85rem;
+  color:var(--text);
+  font-family:inherit;
+  min-width:0
+}
+
+.tree-new input::placeholder {
+  color:var(--muted)
+}
+
+/* 顶栏「收藏」胶囊（虚拟分组，金色系以区别普通分组） */
+.fav-tab {
+  color:#b8860b
+}
+
+.fav-tab i {
+  color:#f0b429
+}
+
+.fav-tab.active {
+  background:#f0b429;
+  color:#fff;
+  border-color:#f0b429
+}
+
+.fav-tab.active i {
+  color:#fff
+}
+
+.fav-tab.active .gt-count {
+  background:rgba(255,255,255,.25);
+  color:#fff
+}
+</style>
+<style>
+/* 11-markdown.css — Markdown 渲染样式 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.md {
+  line-height:1.85;
+  word-wrap:break-word
+}
+
+.md h1,.md h2,.md h3 {
+  margin:.9em 0 .4em;
+  font-weight:700;
+  line-height:1.3
+}
+
+.md h1 {
+  font-size:1.5em;
+  border-bottom:1px solid var(--border);
+  padding-bottom:.3em
+}
+
+.md h2 {
+  font-size:1.28em
+}
+
+.md h3 {
+  font-size:1.12em
+}
+
+.md p {
+  margin:.6em 0
+}
+
+.md ul,.md ol {
+  margin:.6em 0;
+  padding-left:1.6em
+}
+
+.md li {
+  margin:.25em 0
+}
+
+.md blockquote {
+  margin:.8em 0;
+  padding:.4em .9em;
+  border-left:4px solid var(--accent);
+  background:var(--accent-l);
+  color:var(--sub);
+  border-radius:0 6px 6px 0
+}
+
+.md code {
+  background:var(--bg);
+  padding:2px 6px;
+  border-radius:4px;
+  font-size:.88em;
+  font-family:'SF Mono',Consolas,monospace
+}
+
+.md pre {
+  background:#1e1e2e;
+  color:#cdd6f4;
+  padding:14px 16px;
+  border-radius:10px;
+  overflow-x:auto;
+  margin:.8em 0
+}
+
+.md pre code {
+  background:none;
+  padding:0;
+  color:inherit;
+  font-size:.85rem
+}
+
+.md a {
+  color:var(--accent);
+  text-decoration:none
+}
+
+.md a:hover {
+  text-decoration:underline
+}
+
+.md hr {
+  border:none;
+  border-top:1px solid var(--border);
+  margin:1em 0
+}
+
+.md img {
+  max-width:100%;
+  border-radius:8px
+}
+
+.md strong {
+  font-weight:700
+}
+
+.md em {
+  font-style:italic
+}
+
+.md table {
+  border-collapse:collapse;
+  width:100%;
+  margin:.8em 0;
+  font-size:.9em
+}
+
+.md th,.md td {
+  border:1px solid var(--border);
+  padding:6px 10px;
+  text-align:left
+}
+
+.md th {
+  background:var(--bg)
+}
+
+.md-toolbar {
+  display:flex;
+  gap:4px;
+  padding:0 0 10px;
+  flex-wrap:wrap
+}
+
+.md-toolbar button {
+  width:32px;
+  height:32px;
+  border:1px solid var(--border);
+  background:var(--card);
+  border-radius:7px;
+  cursor:pointer;
+  font-size:.85rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--sub);
+  transition:all .15s
+}
+
+.md-toolbar button:hover {
+  border-color:var(--accent);
+  color:var(--accent)
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar()" title="菜单"><i class="fa-solid fa-bars"></i></button>
+        <h1><i class="fa-solid fa-book-open"></i> <span class="tb-title">记事本日记</span></h1>
+    </div>
+    <div class="topbar-right">
+        <button class="icon-btn" onclick="openSettings()" title="设置"><i class="fa-solid fa-gear"></i></button>
+        <button class="icon-btn" onclick="openGroupManager()" title="分组管理"><i class="fa-solid fa-folder-tree"></i></button>
+        <button class="new-btn" onclick="createNewDiary()" title="新建日记 (Ctrl+N)"><i class="fa-solid fa-plus"></i><span class="nb-label">新建</span></button>
+    </div>
+</div>
+
+<div class="group-bar" id="groupBar"></div>
+<main class="main" id="mainView"></main>
+
+<div class="overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fa-solid fa-list"></i> 所有日记</h2>
+        <button class="icon-btn" onclick="closeSidebar()" title="收起"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="side-quick" id="sideQuick"></div>
+    <div class="diary-list" id="diaryList"></div>
+</aside>
+
+<div class="reader" id="readerView">
+    <div class="reader-nav">
+        <button class="icon-btn" onclick="closeReader()" title="返回"><i class="fa-solid fa-arrow-left"></i></button>
+        <div style="display:flex; gap:8px;">
+            <button class="icon-btn" id="btnMoveCopy" onclick="toggleMoveCopyMenu(event)" title="迁移或复制到其他分组"><i class="fa-solid fa-right-long" style="transform: rotate(-45deg);"></i></button>
+            <button class="icon-btn" onclick="shareCurrent()" title="分享"><i class="fa-solid fa-share-nodes"></i></button>
+            <button class="icon-btn" onclick="deleteCurrentDiary()" title="删除"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+    </div>
+    <div class="reader-body">
+        <div class="reader-title" id="readerTitle"></div>
+        <div class="reader-meta" id="readerMeta"></div>
+        <div class="reader-content" id="readerContent"></div>
+    </div>
+    <button class="fab-edit" id="fabEdit" onclick="openEditor()"><i class="fa-solid fa-pen"></i></button>
+</div>
+
+<div class="editor" id="editorView">
+    <div class="editor-nav">
+        <button class="icon-btn" onclick="closeEditor()" title="返回"><i class="fa-solid fa-arrow-left"></i></button>
+        <div style="display:flex; gap:8px;">
+            <button class="icon-btn" id="btnMoveCopyEdit" onclick="toggleMoveCopyMenu(event)" title="迁移或复制到其他分组"><i class="fa-solid fa-right-long" style="transform: rotate(-45deg);"></i></button>
+            <button class="icon-btn" onclick="openSettings()" title="设置"><i class="fa-solid fa-gear"></i></button>
+            <button class="new-btn" onclick="saveAndExit()"><i class="fa-solid fa-check"></i> 完成</button>
+        </div>
+    </div>
+    <div class="editor-body">
+        <input type="text" class="editor-title" id="editorTitle" placeholder="标题..." autocomplete="off">
+        <div class="md-toolbar" id="mdToolbar">
+                <button data-md="bold" onclick="mdInsert('**','**')" title="粗体 (Ctrl+B)"><i class="fa-solid fa-bold"></i></button>
+                <button data-md="italic" onclick="mdInsert('*','*')" title="斜体 (Ctrl+I)"><i class="fa-solid fa-italic"></i></button>
+                <button data-md="strike" onclick="mdInsert('~~','~~')" title="删除线"><i class="fa-solid fa-strikethrough"></i></button>
+                <button data-md="code" onclick="mdInsert('`','`')" title="行内代码"><i class="fa-solid fa-code"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="h1" onclick="mdInsert('# ','')" title="一级标题"><i class="fa-solid fa-heading"></i><sub>1</sub></button>
+                <button data-md="h2" onclick="mdInsert('## ','')" title="二级标题"><i class="fa-solid fa-heading"></i><sub>2</sub></button>
+                <button data-md="h3" onclick="mdInsert('### ','')" title="三级标题"><i class="fa-solid fa-heading"></i><sub>3</sub></sub></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="quote" onclick="mdInsert('> ','')" title="引用"><i class="fa-solid fa-quote-left"></i></button>
+                <button data-md="ul" onclick="mdInsert('\n- ','')" title="无序列表"><i class="fa-solid fa-list-ul"></i></button>
+                <button data-md="ol" onclick="mdInsert('\n1. ','')" title="有序列表"><i class="fa-solid fa-list-ol"></i></button>
+                <button data-md="task" onclick="mdInsert('\n- [ ] ','')" title="任务列表"><i class="fa-solid fa-square-check"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="codeblock" onclick="mdInsert('```\n','\n```')" title="代码块"><i class="fa-solid fa-file-code"></i></button>
+                <button data-md="link" onclick="mdInsert('[','](url)')" title="链接 (Ctrl+K)"><i class="fa-solid fa-link"></i></button>
+                <button data-md="img" onclick="mdInsert('![','](url)')" title="图片"><i class="fa-solid fa-image"></i></button>
+                <button data-md="hr" onclick="mdInsert('\n---\n','')" title="分隔线"><i class="fa-solid fa-minus"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="preview" id="mdPreviewBtn" onclick="toggleMarkdownPreview()" title="实时预览 / 语法高亮 (Ctrl+P)"><i class="fa-solid fa-eye"></i></button>
+            </div>
+            <div class="md-input-wrap" id="mdInputWrap">
+                <div class="md-highlight" id="mdHighlight" aria-hidden="true"></div>
+                <textarea class="editor-content" id="editorContent" placeholder="支持 Markdown：# 标题、**加粗**、*斜体*、~~删除线~~、> 引用、- 列表、```代码``` ..." spellcheck="false"></textarea>
+            </div>
+            <div class="md-preview" id="mdPreview" hidden></div>
+    </div>
+    <button class="fab-ai" id="fabAi" onclick="toggleAiMenu()" title="AI 助手"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+    <div class="ai-scrim" id="aiScrim" onclick="closeAiMenu()"></div>
+    <div class="ai-menu ai-panel" id="aiMenu">
+        <div class="ai-menu-title">AI Copilot</div>
+        <button class="ai-menu-item" onclick="aiMenuRun('polish')"><i class="fa-solid fa-wand-magic-sparkles"></i> 润色全文</button>
+        <button class="ai-menu-item" onclick="aiMenuRun('continue')"><i class="fa-solid fa-forward"></i> 续写</button>
+        <div class="ai-menu-divider"></div>
+        <div class="ai-instruction">
+            <input type="text" id="aiInstInput" placeholder="按指令改写，如：更口语化" onkeydown="if(event.key==='Enter')aiMenuRun('modify')">
+            <button onclick="aiMenuRun('modify')">改写</button>
+        </div>
+        <div class="ai-menu-foot">内容直接从浏览器发往服务商</div>
+    </div>
+</div>
+
+<!-- 迁移 / 复制到分组（阅读、编辑顶部箭头按钮共用） -->
+<div class="ai-menu" id="moveCopyMenu" style="width:262px;">
+    <div class="ai-menu-title"><i class="fa-solid fa-arrow-right-to-bracket" style="transform:rotate(-45deg);"></i> 移动到其他分组</div>
+    <div id="moveCopyList" style="max-height:250px; overflow:auto;"></div>
+    <div class="ai-menu-divider"></div>
+    <div class="ai-menu-title"><i class="fa-solid fa-copy"></i> 复制到其他分组（原日记保留）</div>
+    <div id="copyToList" style="max-height:190px; overflow:auto;"></div>
+    <div class="ai-menu-foot">点击分组名即执行，操作后自动关闭</div>
+</div>
+
+<div class="overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+<div class="panel" id="settingsPanel">
+    <div class="panel-header">
+        <h2><i class="fa-solid fa-gear"></i> 设置</h2>
+        <button class="icon-btn" onclick="closeSettings()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-body">
+        <div class="group">
+            <h3><i class="fa-solid fa-desktop"></i> 界面</h3>
+            <div class="item">
+                <div><div class="item-label">默认阅读模式</div><div class="desc">打开日记时先进入阅读视图</div></div>
+                <div class="toggle active" id="toggleReadMode" onclick="toggleSetting('readMode')"></div>
+            </div>
+        </div>
+        <div class="group">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Copilot（润色 · 续写）</h3>
+            <div class="desc" style="margin-bottom:10px;">填入 API Key，请求直接从浏览器发往服务商，内容不经中间服务器。</div>
+            <div class="item" style="display:block;">
+                <div class="item-label">服务商</div>
+                <div class="cs-wrap" id="csProvider">
+                    <button type="button" class="cs-trigger" onclick="toggleCustomSelect()" onkeydown="csKey(event)">
+                        <span class="cs-badge" id="csBadge"></span>
+                        <span class="cs-label" id="csLabel"></span>
+                        <i class="fa-solid fa-caret-down cs-caret"></i>
+                    </button>
+                    <div class="cs-menu" id="csMenu"></div>
+                    <!-- 原生 select 藏起来，负责真实值 + 触发 onchange -->
+                    <select class="ai-input" id="aiProvider" onchange="onAiProviderChange()" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
+                        <option value="openai">OpenAI</option>
+                        <option value="deepseek">DeepSeek（推荐）</option>
+                        <option value="zhipu">智谱AI（Zhipu）</option>
+                        <option value="custom">自定义（兼容 OpenAI）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">API Key</div>
+                <input type="password" class="ai-input" id="aiApiKey" placeholder="sk-..." autocomplete="off">
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">模型 <span style="color:var(--muted);font-size:.72rem;">（留空用默认）</span></div>
+                <input type="text" class="ai-input" id="aiModel" placeholder="留空使用默认模型">
+                <div class="desc" id="aiModelHint"></div>
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">API 地址 <span style="color:var(--muted);font-size:.72rem;">（自定义时填）</span></div>
+                <input type="text" class="ai-input" id="aiBaseUrl" placeholder="https://api.openai.com/v1">
+            </div>
+            <div class="ai-status" id="aiStatus"></div>
+            <button class="new-btn" style="width:100%; margin-top:12px; justify-content:center;" onclick="saveAiConfig(true)"><i class="fa-solid fa-floppy-disk"></i> 保存并测试连接 →</button>
+        </div>
+        <div class="group">
+        <div class="group">
+            <h3><i class="fa-solid fa-link"></i> 分享短链<sup class="beta">BETA</sup></h3>
+            <div class="item" style="display:block;">
+                <div class="item-label">应用网址（用于短链回调）</div>
+                <div class="desc" style="margin-bottom:8px;">短链会跳转回这个地址。留空则用当前打开的地址（本地 file:// 打开的链接对方无法访问）。</div>
+                <input type="text" class="set-input" id="setShareBase" placeholder="https://你的域名/zi-book.html" oninput="App.saveShareBase(this.value)">
+                <div class="share-hint" id="shareBaseHint" style="margin:8px 0 0;"></div>
+            </div>
+        </div>
+            <h3><i class="fa-solid fa-database"></i> 数据</h3>
+            <div class="item" style="cursor:pointer;" onclick="exportData()"><div class="item-label"><i class="fa-solid fa-file-export"></i> 导出日记</div></div>
+            <div class="item" style="cursor:pointer;" onclick="openImportModal()"><div class="item-label"><i class="fa-solid fa-file-import"></i> 导入日记</div></div>
+            <div class="item" style="cursor:pointer;" onclick="clearAllData()"><div class="item-label" style="color:var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i> 清空全部</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="shareModal" onclick="closeShareModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-share-nodes"></i> 分享日记</h2>
+            <button class="icon-btn" onclick="closeShareModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <!-- 长链 / 短链 切换（胶囊风格，与顶栏统一） -->
+            <div class="seg" id="shareModeSeg">
+                <button class="seg-btn active" data-mode="long" onclick="App.switchShareMode('long')">
+                    <i class="fa-solid fa-link"></i> 长链
+                </button>
+                <button class="seg-btn" data-mode="short" onclick="App.switchShareMode('short')">
+                    <i class="fa-solid fa-link-slash"></i> 短链<sup class="beta">BETA</sup>
+                </button>
+            </div>
+
+            <div class="share-pane" id="paneLong">
+                <div class="hint">
+                    <i class="fa-solid fa-circle-info hint-ico"></i>
+                    <div class="hint-body">
+                        <b>内容全部塞在链接里</b>
+                        <small>不经过任何服务器；长文链接会比较长</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="share-pane" id="paneShort" hidden>
+                <div class="hint beta-hint">
+                    <i class="fa-solid fa-flask hint-ico"></i>
+                    <div class="hint-body">
+                        <b>短链功能尚处测试阶段</b>
+                        <small>依赖第三方服务与已部署的应用网址，可能随时失效。重要分享请用长链。</small>
+                    </div>
+                </div>
+                <div class="hint">
+                    <i class="fa-solid fa-shield-halved hint-ico"></i>
+                    <div class="hint-body">
+                        <b>内容不上传，只缩短链接</b>
+                        <small>zip1.io 仅做跳转，正文仍在链接里；长文建议直接用长链</small>
+                    </div>
+                </div>
+
+                <label class="switch-row">
+                    <span class="switch-text">
+                        <b>加访问口令</b>
+                        <small>对方需要口令才能打开（未满 8 位会失败）</small>
+                    </span>
+                    <input type="checkbox" id="shareUsePwd" onchange="App.toggleSharePwd()">
+                    <span class="switch" aria-hidden="true"></span>
+                </label>
+
+                <div class="share-pwd" id="sharePwdRow" hidden>
+                    <input type="password" id="sharePwd" placeholder="设置口令" autocomplete="new-password">
+                    <small class="pwd-tip">口令不会上传，忘记则无法恢复</small>
+                </div>
+
+                <button class="new-btn share-gen" id="btnGenShort" onclick="App.generateShortLink()">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 生成短链
+                </button>
+            </div>
+
+            <div class="url-box">
+                <input type="text" class="url-input" id="shareUrlInput" readonly>
+                <button class="copy-btn" onclick="copyShareUrl()">复制</button>
+            </div>
+            <div class="qr">
+                <div id="qrcode"></div>
+                <p class="desc" style="margin-top:14px;">用手机相机或微信扫码</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- 链接打不开（分享失效 / 短链取不到） -->
+<div class="dead-view" id="deadView" hidden>
+    <div class="dead-card">
+        <i class="fa-solid fa-link-slash dead-icon"></i>
+        <h2 id="deadTitle">这个链接打不开</h2>
+        <p class="dead-sub" id="deadSub">可能是下面这些原因：</p>
+        <ul class="dead-reasons" id="deadReasons">
+            <li><i class="fa-solid fa-clock"></i> 分享已超过有效期</li>
+            <li><i class="fa-solid fa-trash-can"></i> 分享者删除了这条内容</li>
+            <li><i class="fa-solid fa-server"></i> 短链服务暂时不可用</li>
+        </ul>
+        <div class="dead-code" id="deadCode" hidden></div>
+        <div class="dead-mine" id="deadMine" hidden>
+            <i class="fa-solid fa-circle-check"></i> 检测到这是你分享过的内容，要重新生成链接吗？
+            <button class="new-btn" onclick="App.regenerateFromDead()"><i class="fa-solid fa-rotate-right"></i> 重新生成</button>
+        </div>
+        <div class="dead-actions">
+            <button class="new-btn ghost" onclick="App.backToApp()"><i class="fa-solid fa-house"></i> 返回我的记事本</button>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="promptOverlay">
+    <div class="modal prompt-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2 id="promptTitle">输入</h2>
+            <button class="icon-btn" onclick="App.closePrompt(null)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="text" class="set-input" id="promptInput">
+            <div class="prompt-actions">
+                <button class="new-btn ghost" onclick="App.closePrompt(null)">取消</button>
+                <button class="new-btn" id="promptOk">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- 标签编辑器 -->
+<div class="modal-overlay" id="tagOverlay" onclick="App.closeTagEditor()">
+    <div class="modal tag-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-tags"></i> <span id="tagEditorTitle">标签</span></h2>
+            <button class="icon-btn" onclick="App.closeTagEditor()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="tag-chips" id="tagChips"></div>
+            <div class="tag-add">
+                <i class="fa-solid fa-tag"></i>
+                <input type="text" id="tagInput" placeholder="输入标签后回车，如：关于食物" onkeydown="App.onTagInputKey(event)" maxlength="12">
+                <button class="new-btn" onclick="App.addTagAndRender(document.getElementById('tagInput').value)">添加</button>
+            </div>
+            <div class="tag-suggest" id="tagSuggest"></div>
+            <p class="desc" style="margin-top:12px;font-size:.72rem;">最多 8 个标签，每个不超过 12 字。点标签可在列表中筛选。</p>
+        </div>
+    </div>
+</div>
+
+
+<!-- 私密容器 -->
+<div class="modal-overlay" id="vaultOverlay">
+    <div class="modal vault-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-lock"></i> 私密容器</h2>
+            <button class="icon-btn" onclick="App.closeVaultModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="vaultBody"></div>
+    </div>
+</div>
+
+<div class="notice" id="notice"><span id="noticeText"></span></div>
+
+
+<div class="modal-overlay" id="importModal" onclick="closeImportModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-file-import"></i> 导入日记</h2>
+            <button class="icon-btn" onclick="closeImportModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <textarea id="importInput" placeholder="粘贴分享链接（#share=...）或 Base64，多条换行分隔" style="width:100%; min-height:140px; border:1px solid var(--border); border-radius:var(--rs); padding:12px; font-size:.9rem; line-height:1.6; resize:vertical; outline:none; background:var(--bg);"></textarea>
+            <button class="new-btn" style="width:100%; margin-top:16px; justify-content:center;" onclick="doImport()">导入</button>
+        </div>
+    </div>
+</div>
+
+<div class="overlay" id="groupPanelOverlay" onclick="closeGroupPanel()"></div>
+<aside class="panel group-panel" id="groupPanel">
+    <div class="panel-header">
+        <h2><i class="fa-solid fa-folder-tree"></i> 分组管理</h2>
+        <button class="icon-btn" onclick="closeGroupPanel()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-body">
+        <div class="group">
+            <div class="desc" style="margin-bottom:10px;">日记可按分组归类，每篇只能属于一个分组。</div>
+            <div class="tree-new">
+                <i class="fa-solid fa-folder-plus"></i>
+                <input id="newGroupName" placeholder="新建分组名称" maxlength="20" onkeydown="if(event.key==='Enter')addGroupFromPanel()">
+                <button class="tree-act" title="确定" onclick="addGroupFromPanel()"><i class="fa-solid fa-check"></i></button>
+            </div>
+            <div id="groupManagerList"></div>
+        </div>
+    </div>
+</aside>
+
+<div class="modal-overlay" id="confirmOverlay">
+    <div class="modal" style="max-width:380px;">
+        <div class="confirm-body" id="confirmText"></div>
+        <div class="confirm-actions">
+            <button class="confirm-cancel" id="confirmCancel">取消</button>
+            <button class="confirm-ok danger" id="confirmOk">确定</button>
+        </div>
+    </div>
+</div>
+
+    
+    
+    
+    
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+/* core.js — 全局状态 / 持久化 / 工具函数 */
+(function (global){ 'use strict'; const App = global.App ||(global.App ={}); App.DEFAULT_SHARE_BASE = ''; App.STORAGE_KEY = 'notepad_diary_v2'; App.DEFAULT_GROUP = '默认'; /* 收藏是「虚拟分组」：不在 settings.groups 里（顶栏胶囊不会出现）， 但可作为 currentGroup 的值，是一个真实可进入的视图 */ App.FAV_GROUP = '__fav__'; App.state ={ diaries:[], currentId: null, tagFilter: null, settings:{ readMode: true, ai:{ provider: 'deepseek', apiKey: '', model: '', baseUrl: '' }, groups:['默认'], currentGroup: '全部', defaultGroup: '默认', foldGroups:{}, shareBase: '', }, }; App.active = function (){ return App.state.diaries;}; App.esc = function (t){ const d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }; App.pad = function (n){ return String(n).padStart(2, '0');}; App.truncate = function (str, max){ str =(str || '').replace(/[#*>`_~\[\]\-\!\|]/g, '').replace(/\n+/g, ' ').trim(); if ([...str].length <= max) return str; return [...str].slice(0, max).join('')+ '…'; }; let noticeTimer = null; App.showNotice = function (text, html){ const el = document.getElementById('noticeText'); if (html) el.innerHTML = text; else el.textContent = text; document.getElementById('notice').classList.add('show'); if (noticeTimer) clearTimeout(noticeTimer); noticeTimer = setTimeout(()=> document.getElementById('notice').classList.remove('show'), 3000); }; App.confirmDialog = function (text, okText, danger){ return new Promise(resolve =>{ const overlay = document.getElementById('confirmOverlay'); document.getElementById('confirmText').textContent = text; const okBtn = document.getElementById('confirmOk'); okBtn.textContent = okText || '确定'; okBtn.classList.toggle('danger',!!danger); const close =(val)=>{ overlay.classList.remove('open'); resolve(val);}; okBtn.onclick =()=> close(true); document.getElementById('confirmCancel').onclick =()=> close(false); overlay.onclick =(e)=>{ if (e.target === overlay) close(false);}; overlay.classList.add('open'); }); }; App.promptDialog = function (title, defaultValue, type){ return new Promise(resolve =>{ const overlay = document.getElementById('promptOverlay'); if (!overlay){ const v = window.prompt(title || '', defaultValue || ''); resolve(v); return; } const inp = document.getElementById('promptInput'); const okBtn = document.getElementById('promptOk'); document.getElementById('promptTitle').textContent = title || '输入'; inp.type = type === 'password' ? 'password' : 'text'; inp.value = defaultValue || ''; const done = false; App.closePrompt =(val)=>{ overlay.classList.remove('open'); document.removeEventListener('keydown', onKey, true); resolve(val); }; const onKey =(e)=>{ if (e.key === 'Escape'){ e.preventDefault(); App.closePrompt(null); } else if (e.key === 'Enter'){ e.preventDefault(); App.closePrompt(inp.value); } }; okBtn.onclick =()=> App.closePrompt(inp.value); overlay.onclick =(e)=>{ if (e.target === overlay) App.closePrompt(null); }; document.addEventListener('keydown', onKey, true); overlay.classList.add('open'); setTimeout(()=>{ inp.focus(); inp.select(); }, 30); }); }; App.loadData = function (){ try { const d = localStorage.getItem(App.STORAGE_KEY); if (d) App.state.diaries = JSON.parse(d); } catch (e){ App.state.diaries =[];} if (!Array.isArray(App.state.diaries)||!App.state.diaries.length){ App.state.diaries = App.seedDiaries(); App.saveData(); } }; App.seedDiaries = function (){ const now = Date.now(); const day = 86400000; const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP; const mk =(offset, title, content, group)=>({ id: 'seed-' + Math.random().toString(36).slice(2, 9), title, content, group: group || def, createdAt: new Date(now - offset * day).toISOString(), updatedAt: new Date(now - offset * day).toISOString(), }); return [ mk(0, '欢迎使用 字·日记', '# 你好\n\n这是一篇**示例日记**，用来展示支持的格式。你可以直接编辑或删除它。\n\n## 支持的内容\n\n- **粗体**、*斜体*、~~删除线~~、`行内代码`\n- # 标题、## 二级标题、### 三级标题\n- > 引用块\n- 有序列表 / 无序列表\n- [链接](https://example.com)、![图片](url)\n- ```代码块```\n\n> 试试点顶部工具栏的编辑按钮，光标在哪就从哪插入标签。', def), mk(1, '今天的小确幸', '## 早晨\n\n起得很早，阳光刚好照进窗台，泡了一杯咖啡坐在那里发了会儿呆。\n\n## 下午\n\n- 把拖延已久的房间整理了一遍\n- 读完了一直想看的那本书的前两章\n\n> 原来「完成」带来的满足感，比想象中更简单。', def), mk(2, '一点思考', '最近在想一件事：**把大目标拆成小步骤**，比一次性冲劲更可持续。\n\n1. 先做什么\n2. 做完怎么验证\n3. 卡住了找谁聊\n\n坚持下去，剩下的交给时间。', def), ]; }; App.saveData = function (){ localStorage.setItem(App.STORAGE_KEY, JSON.stringify(App.state.diaries)); }; App.loadSettings = function (){ try { const s = localStorage.getItem(App.STORAGE_KEY + '_settings'); if (s) App.state.settings = Object.assign({}, App.state.settings, JSON.parse(s)); } catch (e){} // 首次使用且未配置时，填入默认域名；本地 file:// 打开也必须用它，否则短链对方打不开
+  if (!App.state.settings.shareBase) App.state.settings.shareBase = App.DEFAULT_SHARE_BASE || ''; App.syncSettingsUI(); }; App.saveSettings = function (){ localStorage.setItem(App.STORAGE_KEY + '_settings', JSON.stringify(App.state.settings)); App.syncSettingsUI(); }; App.syncSettingsUI = function (){ const st = App.state.settings; const toggle = document.getElementById('toggleReadMode'); if (toggle) toggle.classList.toggle('active', st.readMode); const sbEl = document.getElementById('setShareBase'); if (sbEl && document.activeElement !== sbEl) sbEl.value = st.shareBase || ''; App.renderShareBaseHint && App.renderShareBaseHint(); const AI_FIELD ={ aiProvider: 'provider', aiApiKey: 'apiKey', aiModel: 'model', aiBaseUrl: 'baseUrl' }; Object.entries(AI_FIELD).forEach(([id, key])=>{ const el = document.getElementById(id); if (el && el.value !== undefined) el.value = st.ai[key]|| ''; }); const hint = document.getElementById('aiModelHint'); const p = st.ai.provider; if (hint) hint.textContent = p === 'custom' ? '自定义模式需手动填地址和模型' :('默认模型：' +(App.AI[p]&& App.AI[p].model)); if (App.buildCustomSelect && document.getElementById('csProvider')) App.syncCustomSelectUI(); }; /* ============ 标签（tags）============
+ * d.tags 为字符串数组；旧日记没有该字段，用 getTags 统一兜底为 []
+ */
+App.getTags = function (d){ return Array.isArray(d && d.tags) ? d.tags : []; };
+App.setTags = function (id, tags){ const d = App.active().find(x => x.id === id); if (!d) return; d.tags = Array.isArray(tags) ? tags : []; App.saveData(); };
+App.addTag = function (id, tag){
+  const v = String(tag || '').trim();
+  if (!v) return false;
+  const d = App.active().find(x => x.id === id); if (!d) return false;
+  const list = App.getTags(d);
+  if (list.length >= 8) return false;                       // 上限 8 个，避免卡片撑爆
+  if (v.length > 12) return false;
+  if (list.some(x => x.toLowerCase() === v.toLowerCase())) return false;  // 忽略大小写去重
+  list.push(v); d.tags = list; App.saveData(); return true;
+};
+App.removeTag = function (id, tag){
+  const d = App.active().find(x => x.id === id); if (!d) return;
+  d.tags = App.getTags(d).filter(x => x !== tag); App.saveData();
+};
+/* 全部用过的标签（按使用次数倒序），用于输入时给建议 */
+App.allTags = function (){
+  const m = new Map();
+  App.active().forEach(d => App.getTags(d).forEach(g => m.set(g, (m.get(g) || 0) + 1)));
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh')).map(e => e[0]);
+};
+/* 迁移：确保字段存在 */
+App.ensureTagField = function (){ App.state.diaries.forEach(d =>{ if (!Array.isArray(d.tags)) d.tags = []; }); };
+App.ensureGroupField = function (){ const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP; if (!App.state.settings.groups.includes(def)) App.state.settings.groups.push(def); /* 孤儿分组：日记指向的分组在本地不存在（跨版本/分享/迁移会产生）。 直接归入默认分组即可 —— 不存在的分组不该被创建出来污染分组列表。 归入默认后卡片不显示分组标签（渲染逻辑是「group !== 默认」才显示）， 视觉上就是不分组。 */ App.state.diaries.forEach(d =>{ const g = d.group; if (!g || g === App.VAULT_GROUP || g === App.FAV_GROUP || !App.state.settings.groups.includes(g)) d.group = def; }); }; App.escAttr = function (t){ return (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); };})(window);
+</script>
+<script>
+/* markdown.js — 零依赖 Markdown → HTML 渲染器 */
+(function (global){ 'use strict'; const App = global.App; App.markdownToHtml = function (md){ if (!md) return ''; let s = String(md); const blocks =[]; s = s.replace(/```([a-z]*)\n([\s\S]*?)```/g,(_, lang, code)=>{ blocks.push({ lang, code }); return `\u0000B${blocks.length - 1}\u0000`; }); s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); s = s.replace(/\u0000B(\d+)\u0000/g,(_, i)=>{ const b = blocks[+i]; const escaped = String(b.code).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return `<pre><code class="lang-${b.lang || ''}">${escaped}</code></pre>`; }); const lines = s.split('\n'); let out = '', inUl = false, inOl = false, inQ = false; const closeLists =()=>{ if (inUl){ out += '</ul>'; inUl = false;} if (inOl){ out += '</ol>'; inOl = false;}}; const closeQ =()=>{ if (inQ){ out += '</blockquote>'; inQ = false;}}; const inline =(t)=> t .replace(/`([^`]+)`/g,(_, c)=> `<code>${c}</code>`) .replace(/!\[([^\]]*)\]\(([^)]+)\)/g,(_, alt, src)=> `<img alt="${alt}" src="${src}" loading="lazy" referrerpolicy="no-referrer">`) .replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_, txt, href)=>{ const isExternal = /^https?:\/\//i.test(href); return `<a href="${href}"${isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${txt}</a>`; }) .replace(/\*\*([\s\S]+?)\*\*/g,(_, c)=> `<strong>${c}</strong>`) .replace(/\*([\s\S]+?)\*/g,(_, c)=> `<em>${c}</em>`) .replace(/~~([\s\S]+?)~~/g,(_, c)=> `<s>${c}</s>`); for (const raw of lines){ const line = raw.trim(); if (line === ''){ closeLists(); closeQ(); continue;} if (/^\u0000B\d+\u0000$/.test(line)){ closeLists(); closeQ(); out += line; continue;} if (/^<pre/.test(line)){ out += line; continue;} const heading = line.match(/^(#{1,6})\s+(.+)$/); if (heading){ closeLists(); closeQ(); const lv = heading[1].length, cls = `h${Math.min(lv, 6)}`; out += `<${cls}>` + inline(heading[2])+ `</${cls}>`; continue;} if (line === '---'){ closeLists(); closeQ(); out += '<hr>'; continue;} if (line.startsWith('&gt; ')){ closeLists(); if (!inQ){ out += '<blockquote>'; inQ = true;} out += '<p>' + inline(line.slice(6))+ '</p>'; continue; } if (/^[-*+] /.test(line)){ closeQ(); if (!inUl){ out += '<ul>'; inUl = true;} if (inOl){ out += '</ol>'; inOl = false;} out += '<li>' + inline(line.replace(/^[-*+] /, ''))+ '</li>'; continue; } if (/^\d+\. /.test(line)){ closeQ(); if (!inOl){ out += '<ol>'; inOl = true;} if (inUl){ out += '</ul>'; inUl = false;} out += '<li>' + inline(line.replace(/^\d+\. /, ''))+ '</li>'; continue; } closeLists(); closeQ(); if (line) out += '<p>' + inline(line)+ '</p>'; } closeLists(); closeQ(); return out; };})(window);
+</script>
+<script>
+/* groups.js — 分组：折叠 / 胶囊条 / 操作菜单 / 管理面板 */
+(function (global){ 'use strict'; const App = global.App; App.isTreeExpanded = function (g){ const e = App.state.settings.treeExpanded; if (!e || typeof e !== 'object') return false; return !!e[g]; }; App.setTreeExpanded = function (g, v){ const s = App.state.settings; if (!s.treeExpanded || typeof s.treeExpanded !== 'object') s.treeExpanded ={}; s.treeExpanded[g]= v; App.saveSettings(); }; App.toggleTreeNode = function (g){ App.setTreeExpanded(g,!App.isTreeExpanded(g)); App.renderGroupBar(); App.renderGroupManager(); }; App.isGroupFolded = function (g){ const f = App.state.settings.foldGroups; return f && Array.isArray(f.includes)? f.includes.includes(g):!!(f && f[g]); }; App.setGroupFolded = function (g, folded){ const s = App.state.settings; if (!s.foldGroups || Array.isArray(s.foldGroups.includes)) s.foldGroups ={}; if (folded) s.foldGroups[g]= 1; else delete s.foldGroups[g]; App.saveSettings(); }; App.renderGroupBar = function (){ App.closeGroupMore(); App.ensureGroupField(); const bar = document.getElementById('groupBar'); if (!bar) return; const groups = App.state.settings.groups; const cur = App.state.settings.currentGroup; const counts ={}; groups.forEach(g =>{ counts[g]= App.active().filter(d => d.group === g).length;}); const allTab = `<span class="group-tab ${cur === '全部' ? 'active' : ''}" onclick="App.setCurrentGroup('全部')">
+        <i class="fa-solid fa-layer-group"></i><span>全部</span>
+        <span class="gt-count">${App.active().length}</span>
+      </span>`; const tabs = groups.map(g =>{ const folded = App.isGroupFolded(g); return `<span class="group-tab ${cur === g ? 'active' : ''} ${folded ? 'folded' : ''}" onclick="App.toggleGroup('${App.escAttr(g)}')" title="${folded ? '已折叠（点击展开）' : g}">
+          <i class="fa-solid ${folded ? 'fa-folder-closed' : 'fa-folder-open'}"></i>
+          <span>${App.esc(g)}</span>
+          <span class="gt-count">${counts[g] || 0}</span>
+          ${g === App.DEFAULT_GROUP ? '' : `<i class="fa-solid fa-ellipsis-vertical gt-more" onclick="event.stopPropagation();App.groupMore('${App.escAttr(g)}', this)"></i>`}
+        </span>`; }).join(''); const addTab = `<span class="group-add" id="groupAddBtn" onclick="App.addGroupInline(this)" title="新建分组">
+        <i class="fa-solid fa-plus"></i><span>新建</span>
+      </span>`; 
+  // 收藏是虚拟分组，不进 settings.groups，顶栏胶囊因此不会自动出现；
+  // 但有收藏时给一个直达入口（否则用户只能从侧边栏进）
+  const favCount = App.active().filter(d => d.fav).length;
+  const favTab = favCount ? `<span class="group-tab fav-tab ${cur === App.FAV_GROUP ? 'active' : ''}" onclick="App.openFavGroup()" title="收藏">
+        <i class="fa-solid fa-star"></i><span>收藏</span>
+        <span class="gt-count">${favCount}</span>
+      </span>` : '';
+  bar.innerHTML = `<div class="group-tabs">${allTab}${favTab}${tabs}${addTab}</div>`; }
+/* 进入收藏视图 */
+App.openFavGroup = function (){
+  App.state.settings.currentGroup = App.FAV_GROUP;
+  App.saveSettings();
+  App.renderGroupBar(); App.renderMain(); App.renderSideQuick && App.renderSideQuick(); App.closeSidebar();
+};; App.toggleGroup = function (g){ const folded = App.isGroupFolded(g); if (App.state.settings.currentGroup !== g){ App.setCurrentGroup(g); if (folded) App.setGroupFolded(g, false); } else { App.setGroupFolded(g,!folded); } App.renderGroupBar(); App.renderMain(); }; App.setCurrentGroup = function (g){ App.state.settings.currentGroup = g; App.saveSettings(); App.renderGroupBar(); App.renderMain(); }; App.addGroupInline = function (row){ if (row.querySelector('.group-add-input')) return; const wrap = document.createElement('span'); wrap.className = 'group-add editing'; wrap.innerHTML = `<i class="fa-solid fa-folder"></i>
+        <input class="group-add-input" placeholder="分组名称" maxlength="20">
+        <i class="fa-solid fa-check gt-ok" title="确定"></i>
+        <i class="fa-solid fa-xmark gt-cancel" title="取消"></i>`; row.replaceWith(wrap); const input = wrap.querySelector('.group-add-input'); input.focus(); const commit =()=>{ const v = input.value.trim(); const groups = App.state.settings.groups; if (v &&!groups.includes(v)){ groups.push(v); App.saveSettings(); App.renderGroupBar(); App.renderMain(); } else { App.renderGroupBar(); } }; const cancel =()=> App.renderGroupBar(); input.onblur =()=> setTimeout(commit, 120); input.onkeydown =(e)=>{ if (e.key === 'Enter') commit(); if (e.key === 'Escape') cancel();}; wrap.querySelector('.gt-ok').onclick = commit; wrap.querySelector('.gt-cancel').onclick = cancel; }; App.closeGroupMore = function (immediate){ document.removeEventListener('click', App._onDocClickMore, true); document.removeEventListener('keydown', App._onKeyMore, true); window.removeEventListener('resize', App._closeGroupMoreNow); window.removeEventListener('scroll', App._closeGroupMoreNow, true); document.querySelectorAll('.gf-more-menu.leaving').forEach(el => el.remove()); const m = document.getElementById('groupMoreMenu'); if (!m) return; if (immediate ||!m.classList.contains('open')){ m.remove(); return;} // 让位：改 id 后，新建菜单不会再撞上正在淡出的这个
+  m.id = 'groupMoreMenuLeaving'; m.classList.add('leaving'); m.classList.remove('open'); setTimeout(()=> m.remove(), 180); }; App._closeGroupMoreNow = function (){ App.closeGroupMore(true); }; App._onDocClickMore = function (e){ const m = document.getElementById('groupMoreMenu'); if (!m) return; // 点触发器交给 groupMore 做开关，避免"关了又开"
+  if (e.target && e.target.closest && e.target.closest('.gt-more')) return; // 点菜单内部（非按钮区域）不关，也不消耗监听
+  if (e.target && m.contains(e.target)) return; App.closeGroupMore(); }; App._onKeyMore = function (e){ if (e.key === 'Escape') App.closeGroupMore(); }; App.groupMore = function (g, btn){ document.querySelectorAll('.gf-more-menu.leaving').forEach(el => el.remove()); const existing = document.getElementById('groupMoreMenu'); if (existing){ const same = existing.dataset.group === g; App.closeGroupMore(); if (same) return; } const menu = document.createElement('div'); menu.id = 'groupMoreMenu'; menu.className = 'gf-more-menu'; menu.dataset.group = g; menu.innerHTML = `
+      <button onclick="App.closeGroupMore();App.renameGroup('${App.escAttr(g)}')"><i class="fa-solid fa-pen-to-square"></i> 重命名</button>
+      <button onclick="App.closeGroupMore();App.setDefaultGroup('${App.escAttr(g)}')"><i class="fa-solid fa-star"></i> 设为默认</button>
+      <div class="gm-sep"></div>
+      <button class="danger" onclick="App.closeGroupMore();App.deleteGroup('${App.escAttr(g)}')"><i class="fa-solid fa-trash-can"></i> 删除分组</button>`; document.body.appendChild(menu); const r = btn.getBoundingClientRect(); const MARGIN = 8; const mh = menu.offsetHeight || 160; const wantBelow = r.bottom + MARGIN + mh <= window.innerHeight; const top = wantBelow ? r.bottom + MARGIN : r.top - MARGIN - mh; menu.style.top = top + 'px'; menu.style.left = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)+ 'px'; void menu.offsetWidth; menu.classList.add('open'); document.addEventListener('click', App._onDocClickMore, true); document.addEventListener('keydown', App._onKeyMore, true); window.addEventListener('resize', App._closeGroupMoreNow); window.addEventListener('scroll', App._closeGroupMoreNow, true); }; App.setDefaultGroup = function (g){ App.DEFAULT_GROUP = g; App.state.settings.defaultGroup = g; App.saveSettings(); App.renderGroupBar(); App.showNotice('默认分组已更新'); App.renderGroupManager(); }; App.renameGroup = async function (oldG){ const name = await App.promptDialog('重命名分组', oldG); if (!name || name === oldG) return; const groups = App.state.settings.groups; if (groups.includes(name)){ App.showNotice('已存在同名分组'); return;} const i = groups.indexOf(oldG); if (i < 0) return; groups[i]= name; App.state.diaries.forEach(d =>{ if (d.group === oldG) d.group = name;}); if (App.state.settings.currentGroup === oldG) App.state.settings.currentGroup = name; if (App.state.settings.defaultGroup === oldG) App.state.settings.defaultGroup = name; App.saveData(); App.saveSettings(); App.renderGroupBar(); App.renderMain(); App.renderGroupManager(); }; App.deleteGroup = async function (g){ const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP; if (g === def){ App.showNotice('默认分组不可删除'); return;} if (!await App.confirmDialog(`删除分组「${g}」？组内 ${App.active().filter(d => d.group === g).length} 篇日记会移到「${def}」`, '删除', true)) return; const i = App.state.settings.groups.indexOf(g); if (i < 0) return; App.state.settings.groups.splice(i, 1); App.state.diaries.forEach(d =>{ if (d.group === g) d.group = def;}); if (App.state.settings.currentGroup === g) App.state.settings.currentGroup = '全部'; App.setGroupFolded(g, false); App.saveData(); App.saveSettings(); App.renderGroupBar(); App.renderMain(); App.renderGroupManager(); }; App.renderGroupManager = function (){
+  // 限定在分组管理面板内查找（历史上有过同 id 落在设置面板的坑，别退回全局 getElementById）
+  const box = document.querySelector('#groupPanel #groupManagerList');
+  if (!box) return;
+  const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP;
+  const cur = App.state.settings.currentGroup;
+  const all = App.active();
+  const ROOT = '__root__';
+  const rootOpen = App.isTreeExpanded(ROOT);
+
+  // ---- 分组节点（二级）：展开后列出该组日记 ----
+  const groupNodes = App.state.settings.groups.map(g =>{
+    const list = all.filter(d => d.group === g);
+    const open = App.isTreeExpanded(g);
+    const isDef = (g === def);
+    const isCur = (cur === g);
+    const kids = list.length
+      ? list.map(d => `<div class="tree-row leaf${d.id === App.state.currentId ? ' selected' : ''}" onclick="App.treeOpenDiary('${d.id}')" title="${App.escAttr(d.title || '未命名日记')}">
+          <i class="fa-solid fa-chevron-right tree-chevron leaf"></i>
+          <i class="fa-solid fa-file-lines tree-icon"></i>
+          <span class="tree-label">${App.esc(d.title) || '<span style="opacity:.55">未命名日记</span>'}</span>
+        </div>`).join('')
+      : '<div class="tree-empty">暂无日记</div>';
+    return `<div class="tree-row${isCur ? ' selected' : ''}" onclick="App.setCurrentGroup('${App.escAttr(g)}')" title="${App.escAttr(g)}">
+        <i class="fa-solid fa-chevron-right tree-chevron${open ? ' open' : ''}" onclick="event.stopPropagation();App.toggleTreeNode('${App.escAttr(g)}')"></i>
+        <i class="fa-solid ${open ? 'fa-folder-open' : 'fa-folder'} tree-icon"></i>
+        <span class="tree-label">${App.esc(g)}</span>
+        ${isDef ? '<span class="tree-badge">默认</span>' : ''}
+        <span class="tree-count">${list.length}</span>
+        <span class="tree-actions">
+          <button class="tree-act" onclick="event.stopPropagation();App.renameGroup('${App.escAttr(g)}')" title="重命名"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button class="tree-act" onclick="event.stopPropagation();App.setDefaultGroup('${App.escAttr(g)}')" title="设为默认分组"><i class="fa-solid fa-star"></i></button>
+          <button class="tree-act danger" onclick="event.stopPropagation();App.deleteGroup('${App.escAttr(g)}')" title="删除分组" ${isDef ? 'disabled' : ''}><i class="fa-solid fa-trash-can"></i></button>
+        </span>
+      </div>
+      <div class="tree-children${open ? ' open' : ''}">${open ? kids : ''}</div>`;
+  }).join('');
+
+  // ---- 根节点「全部」：展开后是各分组 ----
+  box.innerHTML = `<div class="tree">
+      <div class="tree-row${cur === '全部' ? ' selected' : ''}" onclick="App.setCurrentGroup('全部')" title="全部日记">
+        <i class="fa-solid fa-chevron-right tree-chevron${rootOpen ? ' open' : ''}" onclick="event.stopPropagation();App.toggleTreeNode('${ROOT}')"></i>
+        <i class="fa-solid fa-layer-group tree-icon"></i>
+        <span class="tree-label">全部</span>
+        <span class="tree-count">${all.length}</span>
+        <span class="tree-actions">
+          <button class="tree-act" onclick="event.stopPropagation();App.newGroupFromTree()" title="新建分组"><i class="fa-solid fa-folder-plus"></i></button>
+        </span>
+      </div>
+      <div class="tree-children${rootOpen ? ' open' : ''}">
+        ${rootOpen ? (groupNodes || '<div class="tree-empty">还没有分组</div>') : ''}
+      </div>
+    </div>`;
+}; App.treeOpenDiary = function (id){ App.selectDiary(id); App.closeGroupPanel(); }; App.newGroupFromTree = function (){
+  const box = document.getElementById('groupManagerList');
+  if (!box || box.querySelector('.tree-new')) return;
+  const row = document.createElement('div');
+  row.className = 'tree-new';
+  row.innerHTML = `<i class="fa-solid fa-folder-plus"></i>
+      <input placeholder="新分组名称" maxlength="20">
+      <button class="tree-act" title="确定"><i class="fa-solid fa-check"></i></button>
+      <button class="tree-act danger" title="取消"><i class="fa-solid fa-xmark"></i></button>`;
+  box.insertBefore(row, box.firstChild);
+  const input = row.querySelector('input');
+  input.focus();
+  const done =(val)=>{
+    const v =(val || '').trim();
+    if (v &&!App.state.settings.groups.includes(v)){
+      App.state.settings.groups.push(v);
+      App.setTreeExpanded(v, true);
+      App.saveSettings();
+      App.renderGroupBar();
+      App.renderMain();
+    }
+    App.renderGroupManager();
+  };
+  input.onkeydown =(e)=>{ if (e.key === 'Enter') done(input.value); if (e.key === 'Escape') App.renderGroupManager(); };
+  row.querySelector('.tree-act').onclick =()=> done(input.value);
+  row.querySelectorAll('.tree-act')[1].onclick =()=> App.renderGroupManager();
+};; App.openGroupManager = function (){ const ROOT = '__root__'; const s = App.state.settings; if (!s.treeExpanded || typeof s.treeExpanded !== 'object'){ s.treeExpanded ={}; s.treeExpanded[ROOT]= true; const cg = s.currentGroup; if (cg && cg !== '全部') s.treeExpanded[cg]= true; App.saveSettings(); } App.renderGroupManager(); App.toggleGroupPanel(); }; })(window);
+</script>
+<script>
+/* ai.js — AI 服务商配置与调用 */
+(function (global){ 'use strict'; const App = global.App; App.AI ={ openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', label: 'OpenAI', badge: 'O', color: '#10a37f' }, deepseek:{ baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', label: 'DeepSeek（推荐）', badge: 'D', color: '#4f6bed' }, zhipu: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.5-flash', label: '智谱AI（Zhipu）', badge: 'Z', color: '#7c3aed' }, custom: { baseUrl: '', model: '', label: '自定义（兼容 OpenAI）', badge: 'C', color: '#888' }, }; App.onAiProviderChange = function (){ const p = document.getElementById('aiProvider').value; App.state.settings.ai.provider = p; if (p !== 'custom'){ document.getElementById('aiBaseUrl').value = App.AI[p].baseUrl; App.state.settings.ai.baseUrl = App.AI[p].baseUrl; } const hint = document.getElementById('aiModelHint'); if (hint) hint.textContent = p === 'custom' ? '自定义模式需手动填地址和模型' :('默认模型：' + App.AI[p].model); }; App.readAiForm = function (){ ['provider', 'apiKey', 'model', 'baseUrl'].forEach(k =>{ App.state.settings.ai[k]= document.getElementById('ai' + k[0].toUpperCase()+ k.slice(1)).value.trim(); }); }; App.saveAiConfig = function (test){ App.readAiForm(); App.saveSettings(); const st = document.getElementById('aiStatus'); if (!App.state.settings.ai.apiKey){ if (st){ st.className = 'ai-status err'; st.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>请先填写 API Key';} return; } if (st){ st.className = 'ai-status ok'; st.innerHTML = '<i class="fa-solid fa-circle-check"></i>已保存';} if (test) App.testAi(); }; App.resolveAi = function (){ const a = App.state.settings.ai; const def = App.AI[a.provider]||{}; let base =(a.baseUrl || def.baseUrl || '').replace(/\/+$/, ''); return { baseUrl: base || 'https://api.openai.com/v1', model: a.model || def.model || 'gpt-4o-mini', apiKey: a.apiKey }; }; App.callAi = async function (system, user){ const { baseUrl, model, apiKey }= App.resolveAi(); const resp = await fetch(baseUrl + '/chat/completions',{ method: 'POST', headers:{ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey }, body: JSON.stringify({ model, messages:[{ role: 'system', content: system },{ role: 'user', content: user }], temperature: 0.4 }), }); if (!resp.ok) throw new Error(`${resp.status} ${(await resp.text().catch(() => '')).slice(0, 150)}`); return ((await resp.json()).choices[0].message.content || '').trim(); }; App.testAi = async function (){ if (!App.state.settings.ai.apiKey) return App.showNotice('请先填写 API Key'); App.showNotice('正在测试连接...'); try { await App.callAi('你是助手', 'hi'); const st = document.getElementById('aiStatus'); if (st){ st.className = 'ai-status ok'; st.innerHTML = '<i class="fa-solid fa-circle-check"></i>连接成功';} App.showNotice('<i class="fa-solid fa-circle-check"></i> 连接成功', true); } catch (err){ const st = document.getElementById('aiStatus'); if (st){ st.className = 'ai-status err'; st.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>' + App.esc(err.message);} } }; App.aiRun = async function (action, instruction){ if (!App.state.settings.ai.apiKey){ App.showNotice('请先在设置中填写 API Key'); App.openSettings(); return;} const title = document.getElementById('editorTitle').value; const content = document.getElementById('editorContent').value; if (action !== 'continue' &&!content.trim()) return App.showNotice('正文为空～'); const sysMap ={ polish: '你是写作助手。润色日记，保持原意和结构，只让表达更流畅有文采。只输出润色后正文，不要解释。', modify: `按指令改写日记：${instruction || '适当润色'}。只输出改写后完整正文。`, continue: '续写日记，保持相同文风人称，直接输出续写正文，不要重复原文、不要解释。', }; const user = action === 'continue' ? `接着往下写：\n\n${content}` : `原文（标题：${title || '无'}）：\n\n${content}`; App.showNotice(action === 'continue' ? '正在续写...' : '正在处理...'); try { const result = await App.callAi(sysMap[action]|| sysMap.polish, user); if (!result) return App.showNotice('模型返回为空'); const el = document.getElementById('editorContent'); if (action === 'continue') el.value = el.value.replace(/\s+$/, '')+ '\n\n' + result; else el.value = result; App.saveFromEditor(); el.focus(); App.showNotice('<i class="fa-solid fa-circle-check"></i> 已完成', true); } catch (err){ App.showNotice('AI 出错：' + err.message);} };})(window);
+</script>
+<script>
+/* share.js — 分享编解码 / 导入导出 / 二维码 */
+(function (global){ 'use strict'; const App = global.App; const TOKENS ={ '<p>': '\uE000', '</p>': '\uE001', '<strong>': '\uE002', '</strong>': '\uE003', '<em>': '\uE004', '</em>': '\uE005', '<h2>': '\uE006', '</h2>': '\uE007', '<h1>': '\uE008', '</h1>': '\uE009', '<li>': '\uE00A', '</li>': '\uE00B', }; const REV = Object.fromEntries(Object.entries(TOKENS).map(([k, v])=>[v, k])); const SEP = '\x01'; const G = global; const HasTE = typeof G.TextEncoder === 'function'; const HasTD = typeof G.TextDecoder === 'function'; const CAN = HasTE && HasTD && typeof G.CompressionStream === 'function' && typeof G.DecompressionStream === 'function'; App.gzip = async function (bytes){ if (!G.CompressionStream) return bytes; const s = new Blob([bytes]).stream().pipeThrough(new G.CompressionStream('gzip')); return new Uint8Array(await new Response(s).arrayBuffer()); }; function strToBytes(str){ if (HasTE) return new G.TextEncoder().encode(str); const bin = unescape(encodeURIComponent(str)); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i]= bin.charCodeAt(i); return out; } function bytesToStr(bytes){ if (HasTD) return new G.TextDecoder().decode(bytes); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return decodeURIComponent(escape(bin)); } App.b64u = function (bytes){ let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }; App.unb64u = function (str){ str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const bin = atob(str), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i]= bin.charCodeAt(i); return b; }; App.tokenize = function (s){ for (const [k, v] of Object.entries(TOKENS)) s = s.split(k).join(v); return s;}; App.detokenize = function (s){ for (const [k, v] of Object.entries(REV)) s = s.split(k).join(v); return s;}; App.raw = function ({ title, content, layout, group }){ const clean =(v)=> String(v == null ? '' : v).split(SEP).join(''); return clean(title)+ SEP + clean(layout || 'normal')+ SEP + clean(App.tokenize(content || ''))+ SEP + clean(group || App.DEFAULT_GROUP); }; App.encodeShare = async function (obj){ const r = strToBytes(App.raw(obj)); const comp = CAN ? await App.gzip(r): r; const use = comp.length < r.length; return (use ? '2' : 'P')+ App.b64u(use ? comp : r); }; App.decodeShare = async function (b64){ const flag = b64.charAt(0); const isV2 = flag === '2' || flag === 'P'; const payload = isV2 ? b64.slice(1): b64; const comp = flag !== 'P'; let bytes = App.unb64u(payload); let text; if (!CAN ||!comp) text = bytesToStr(bytes); else { try { if (!G.DecompressionStream) text = bytesToStr(bytes); else { const s = new Blob([bytes.buffer]).stream().pipeThrough(new G.DecompressionStream('gzip')); text = bytesToStr(await new Response(s).arrayBuffer()); } } catch (e){ text = bytesToStr(bytes);} } if (!isV2){ try { return decodeURIComponent(text);} catch (e){ return text;}} const i = text.indexOf(SEP), j = text.indexOf(SEP, i + 1); if (i ===-1 || j ===-1) return text; // group 一定在最后一个 SEP 之后：用 lastIndexOf，否则正文里的 SEP 会把内容截断
+  const k = text.lastIndexOf(SEP); const hasGroup = k > j; return JSON.stringify({ t: text.slice(0, i), l: text.slice(i + 1, j), c: App.detokenize(text.slice(j + 1, hasGroup ? k : undefined)), g: hasGroup ? text.slice(k + 1): App.DEFAULT_GROUP, }); }; App.buildShareUrl = async function (d){ return location.href.split('#')[0]+ '#share=' +(await App.encodeShare(d));}; App.shareCurrent = async function (){ const d = App.active().find(x => x.id === App.state.currentId); if (!d) return; let url; try { url = await App.buildShareUrl(d);} catch (e){ return App.showNotice('生成分享链接失败');} document.getElementById('shareUrlInput').value = url; const qr = document.getElementById('qrcode'); try { App.drawQRCode(qr, url);} catch (e){ qr.innerHTML = '<span class="desc">二维码暂不可用，可复制链接</span>';} document.getElementById('shareModal').classList.add('open'); }; App.closeShareModal = function (e){ if (e && e.target !== e.currentTarget) return; document.getElementById('shareModal').classList.remove('open');}; App.copyShareUrl = function (){ const input = document.getElementById('shareUrlInput'); navigator.clipboard.writeText(input.value).catch(()=>{ input.select(); document.execCommand('copy');}); App.showNotice('<i class="fa-solid fa-clipboard-check"></i> 已复制', true); }; App.drawQRCode = function (el, text){ el.innerHTML = ''; if (typeof global.QRCode !== 'function'){ el.innerHTML = '<span class="desc">二维码库未就绪，可直接复制链接</span>'; return; } try { new global.QRCode(el,{ text: text, width: 176, height: 176, colorDark: '#1a1a1a', colorLight: '#ffffff', correctLevel: global.QRCode.CorrectLevel ? global.QRCode.CorrectLevel.M : 1, }); } catch (e){ el.innerHTML = '<span class="desc">二维码生成失败，可复制链接</span>'; } }; App.readShareParam = function (){ const q = location.search.match(/share=([A-Za-z0-9\-_]+)/); if (q) return q[1]; const h = location.hash.match(/share=([A-Za-z0-9\-_]+)/); if (h) return h[1]; return null; }; App.checkUrlShare = async function (){ const m = App.readShareParam(); if (!m) return; try { const data = JSON.parse(await App.decodeShare(m)); const dup = App.active().some(d => d.title ===(data.t || '')&& d.content ===(data.c || '')); if (!dup){ const now = new Date().toISOString(); App.state.diaries.unshift({ id: Date.now().toString(36)+ Math.random().toString(36).slice(2, 7), title: data.t || '来自分享的日记', content: data.c || '', group: data.g || App.DEFAULT_GROUP, createdAt: now, updatedAt: now, }); App.saveData(); } App.ensureGroupField(); App.saveSettings(); App.renderGroupBar(); App.renderSidebar(); App.renderMain(); App.showNotice(dup ? '该日记已存在，跳过' : '已导入分享日记！'); // 清理 URL：注意 query 形式下 location.search 本身就含 share=，
+    // 原写法 pathname + search 会把参数原样带回来，导致刷新重复导入。
+    if (history.replaceState){ const qs = location.search.replace(/[?&]share=[^&]*/g, '').replace(/^&/, '?'); const hs = location.hash.replace(/[#&]share=[^&]*/g, '').replace(/^#?&/, '#'); history.replaceState(null, document.title, location.pathname + (qs === '?' ? '' : qs) + (hs === '#' ? '' : hs)); } } catch (e){ console.warn('分享导入失败', e); App.showNotice('分享链接解析失败：' +(e && e.message ? e.message : '内容已损坏')); } }; App.exportData = function (){ const blob = new Blob([JSON.stringify({ version: 2, diaries: App.active()}, null, 2)],{ type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'diary-backup-' + new Date().toISOString().split('T')[0]+ '.json'; a.click(); URL.revokeObjectURL(a.href); App.showNotice('已导出'); }; App.openImportModal = function (){ App.closeSettings(); document.getElementById('importInput').value = ''; document.getElementById('importModal').classList.add('open');}; App.closeImportModal = function (e){ if (e && e.target !== e.currentTarget) return; document.getElementById('importModal').classList.remove('open');}; App.doImport = async function (){ const lines = document.getElementById('importInput').value.split(/[\n\r]+/).map(s => s.trim()).filter(Boolean); if (!lines.length) return App.showNotice('请先粘贴内容'); let added = 0, skip = 0; for (const line of lines){ try { let data; const frag = line.includes('#share=')? line.slice(line.indexOf('#share=')+ 7): line; try { data = JSON.parse(await App.decodeShare(frag));} catch (e){ data = JSON.parse(line);} data = Array.isArray(data)? data[0]: data; if (!data || typeof data !== 'object') continue; const obj ={ title: data.t || data.title || '', content: data.c || data.content || '', group:(data.g != null && data.g !== 'undefined')? data.g :(data.group || App.DEFAULT_GROUP), layout: data.l || data.layout || 'normal', }; if (!obj.title &&!obj.content) continue; if (App.active().some(d => d.title === obj.title && d.content === obj.content)){ skip++; continue;} const now = new Date().toISOString(); App.state.diaries.unshift({ id: Date.now().toString(36)+ Math.random().toString(36).slice(2, 7), ...obj, createdAt: now, updatedAt: now }); added++; } catch (e){ console.warn('导入失败:', e);} } App.saveData(); App.renderSidebar(); App.renderMain(); App.closeImportModal(); App.showNotice(`导入完成：新增 ${added} 篇${skip ? `，跳过 ${skip}` : ''}`); }; /* ============ 短链：混淆 Base64 上传第三方 ============
+ * 流程：raw 文本 -> (可选 AES-GCM 加密 / 默认 XOR 混淆) -> base64url -> 上传 jsonblob -> 得到短码
+ * 打开时：#s=<短码> -> GET 拉取 -> 逆向还原
+ */
+/* ============ 短链：zip1.io 缩短「我们自己的长链」 ============
+ * 与「内容托管」方案的本质区别：
+ *   内容托管（jsonstorage / jsonblob）→ 内容上传到第三方，有泄露与过期风险
+ *   本方案（zip1.io）              → 内容仍留在长链里，zip1 只做 302 跳转
+ * 因此：内容不上传任何服务器，隐私更好，且 zip1 自带口令/有效期/点击上限。
+ *
+ * 注意：URL 的 # 片段默认不会发给服务器，短链服务可能丢弃它，
+ * 所以供缩短的长链统一用「?share=」查询串形式（query 一定会被完整保存并跳转）。
+ * 应用侧同时兼容 #share= 与 ?share=。
+ */
+const SHORT_API = 'https://zip1.io/api/create';
+const OUTBOX_KEY = 'zi_share_outbox';
+const DEAD_TIMEOUT = 2500;   // 超时才判失效，避免网络慢时误报
+const MAX_URL = 8000;        // 供缩短的 URL 长度上限，超出多数短链服务会拒收
+
+// 基于 salt 生成确定性密钥流（XOR 混淆，非加密）
+function keystream(salt, len){ let seed = 2166136261; for (let i = 0; i < salt.length; i++){ seed ^= salt.charCodeAt(i); seed = Math.imul(seed, 16777619)>>> 0; } const out = new Uint8Array(len); for (let i = 0; i < len; i++){ seed ^= seed << 13; seed >>>= 0; seed ^= seed >> 17; seed ^= seed << 5; seed >>>= 0; out[i]= seed & 0xff; } return out; }
+App.scramble = function (b64u, salt){ const bin = atob(b64u.replace(/-/g, '+').replace(/_/g, '/')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i]= bin.charCodeAt(i); const ks = keystream(salt, bytes.length); const out = new Uint8Array(bytes.length); for (let i = 0; i < bytes.length; i++) out[i]= bytes[i]^ ks[i]; return App.b64u(out); };
+App.unscramble = function (b64u, salt){ return App.scramble(b64u, salt); };  // XOR 自反
+
+// AES-GCM：PBKDF2 派生密钥，salt/iv 随 payload 一起存（口令不上传）
+App.deriveKey = async function (pwd, saltBytes){ const km = await crypto.subtle.importKey('raw', strToBytes(pwd), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: saltBytes, iterations: 150000, hash: 'SHA-256' }, km,{ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); };
+App.encryptText = async function (text, pwd){ const salt = crypto.getRandomValues(new Uint8Array(16)); const iv = crypto.getRandomValues(new Uint8Array(12)); const key = await App.deriveKey(pwd, salt); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, strToBytes(text)); return { s: App.b64u(salt), i: App.b64u(iv), d: App.b64u(new Uint8Array(ct)) }; };
+App.decryptText = async function (pack, pwd){ const key = await App.deriveKey(pwd, App.unb64u(pack.s)); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: App.unb64u(pack.i) }, key, App.unb64u(pack.d)); return bytesToStr(new Uint8Array(pt)); };
+
+/* ============ 分享基准地址（决定短链跳回哪里） ============
+ * 优先级：设置里填的 shareBase > 当前页面地址
+ * file:// 打开的链接对方访问不到，会在设置面板与生成时给出提示。
+ */
+// 未内置任何默认域名：分享地址一律以「用户配置的网址」或「当前部署地址」为准。
+// 用 file:// 本地打开时没有可用地址，必须先在设置里填。
+App.DEFAULT_SHARE_BASE = '';
+App.shareBase = function (){
+  let raw = (App.state.settings && App.state.settings.shareBase || '').trim().replace(/\s+/g, '');
+  if (!raw){
+    // 未手动指定时优先用「当前页面地址」：部署到任何域名都自动正确
+    const cur = location.href.split('#')[0].split('?')[0];
+    raw = /^file:/i.test(cur) ? '' : cur;
+    if (!raw) raw = App.DEFAULT_SHARE_BASE || '';
+  } else if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = 'https://' + raw.replace(/^\/+/, '');
+  return raw.replace(/\/+$/, '');
+};
+// 空地址同样视为「不可分享」，否则会生成打不开的短链
+App.isLocalBase = function (b){ const v = (b === undefined ? App.shareBase() : b) || ''; return !v || /^file:/i.test(v); };
+App.saveShareBase = function (v){
+  App.state.settings.shareBase =(v || '').trim();
+  App.saveSettings();
+  App.renderShareBaseHint();
+};
+App.renderShareBaseHint = function (){
+  const box = document.getElementById('shareBaseHint');
+  if (!box) return;
+  const base = App.shareBase();
+  const local = App.isLocalBase(base);
+  box.className = 'share-hint' + (local ? ' warn' : '');
+  box.innerHTML = local
+    ? '<i class="fa-solid fa-triangle-exclamation"></i><div>当前没有可用的应用网址，别人点开短链会打不开。请在上方填你的应用网址。</div>'
+    : '<i class="fa-solid fa-circle-check"></i><div>短链将跳转回：<b>' + App.esc(base) + '</b></div>';
+};
+/* 生成供缩短的长链：用 ?share= 保证短链跳转时不被丢弃 */
+App.longUrlForShort = async function (obj){
+  const base = App.shareBase();
+  return base + '?share=' + (await App.encodeShare(obj));
+};
+/* 调 zip1.io 缩短，返回短链完整 URL */
+App.publishShort = async function (obj, pwd){
+  if (App.isLocalBase()) throw new Error('请先在「设置 → 分享短链」填写应用网址，否则短链对方打不开');
+  const longUrl = await App.longUrlForShort(obj);
+  if (longUrl.length > MAX_URL){
+    throw new Error('内容过长（链接 ' + Math.round(longUrl.length / 1024) + 'KB），超出短链服务上限，请直接复制长链');
+  }
+  const body = { url: longUrl };
+  if (pwd) body.password = pwd;                 // zip1 自带口令保护
+  let res;
+  try {
+    res = await fetch(SHORT_API,{ method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e){
+    throw new Error('无法连接短链服务（跨域或网络问题）：' + (e.message || e));
+  }
+  let data = null, raw = '';
+  try { raw = await res.text(); data = JSON.parse(raw); } catch (e){}
+  if (!res.ok){
+    const detail =(data && (data.message || data.error))|| raw.slice(0, 160);
+    throw new Error('短链服务返回 HTTP ' + res.status + (detail ? '：' + detail : ''));
+  }
+  const shortUrl =(data && (data.short_url || data.shortUrl));
+  if (!shortUrl) throw new Error('服务未返回短链（响应：' + raw.slice(0, 120) + '）');
+  return shortUrl;
+};
+App.shortUrl = function (code){ return code; };  // zip1 直接给完整短链 URL
+/* 短码 -> 日记 JSON 字符串（与 decodeShare 返回格式一致） */
+App.resolveShort = async function (code, pwd){
+  const pack = await App.fetchShort(code);
+  if (!pack || pack.v !== 3) throw new Error('数据格式不符');
+  let text;
+  if (pack.k === 'E'){
+    if (!pwd) throw new Error('NEED_PWD');
+    text = await App.decryptText(pack, pwd);
+  } else text = bytesToStr(App.unb64u(App.unscramble(pack.d, pack.s)));
+  const SEPL = '\x01';
+  const i = text.indexOf(SEPL), j = text.indexOf(SEPL, i + 1);
+  if (i ===-1 || j ===-1) throw new Error('内容损坏');
+  const k = text.lastIndexOf(SEPL), hasGroup = k > j;
+  return JSON.stringify({ t: text.slice(0, i), l: text.slice(i + 1, j), c: App.detokenize(text.slice(j + 1, hasGroup ? k : undefined)), g: hasGroup ? text.slice(k + 1): App.DEFAULT_GROUP, });
+};
+
+/* ============ 分享面板：长链 / 短链 ============ */
+App.state.shareMode = 'long';
+App.switchShareMode = function (mode){
+  App.state.shareMode = mode;
+  document.querySelectorAll('#shareModeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('paneLong').hidden = mode !== 'long';
+  document.getElementById('paneShort').hidden = mode !== 'short';
+  if (mode === 'long') App.refreshLongLink();
+  else { const inp = document.getElementById('shareUrlInput'); inp.value = ''; const qr = document.getElementById('qrcode'); qr.innerHTML = '<span class="desc">点上方「生成短链」后显示</span>'; }
+};
+App.toggleSharePwd = function (){ document.getElementById('sharePwdRow').hidden =!document.getElementById('shareUsePwd').checked; };
+App.refreshLongLink = async function (){
+  const d = App.active().find(x => x.id === App.state.currentId); if (!d) return;
+  const url = await App.buildShareUrl(d);
+  document.getElementById('shareUrlInput').value = url;
+  try { App.drawQRCode(document.getElementById('qrcode'), url); } catch (e){}
+};
+App.generateShortLink = async function (){
+  const d = App.active().find(x => x.id === App.state.currentId); if (!d) return;
+  const pwd = document.getElementById('shareUsePwd').checked ? document.getElementById('sharePwd').value : '';
+  if (document.getElementById('shareUsePwd').checked &&!pwd) return App.showNotice('请先设置口令');
+  const btn = document.getElementById('btnGenShort');
+  const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 上传中…';
+  try {
+    const url = await App.publishShort({ title: d.title, content: d.content, layout: d.layout, group: d.group }, pwd);
+    document.getElementById('shareUrlInput').value = url + (pwd ? '  （口令：' + pwd + '）' : '');
+    document.getElementById('shareUrlInput').dataset.pure = url;
+    const code = url.split('/').filter(Boolean).pop();
+    try { App.drawQRCode(document.getElementById('qrcode'), url); } catch (e){}
+    App.rememberOutbox(code, d.title, !!pwd);
+    App.showNotice('短链已生成');
+  } catch (e){ App.showNotice('短链生成失败：' + (e.message || e)); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+};
+App.rememberOutbox = function (code, title, encrypted){
+  try { const list = JSON.parse(localStorage.getItem(OUTBOX_KEY)|| '[]'); list.unshift({ code: code, title: title, enc: encrypted, at: Date.now() }); localStorage.setItem(OUTBOX_KEY, JSON.stringify(list.slice(0, 50))); } catch (e){}
+};
+App.findInOutbox = function (code){ try { return (JSON.parse(localStorage.getItem(OUTBOX_KEY)|| '[]')).find(x => x.code === code); } catch (e){ return null; } };
+
+/* ============ 「链接打不开」页 ============ */
+App.showDead = function (opts){
+  opts = opts ||{};
+  const v = document.getElementById('deadView');
+  if (!v) return;
+  v.hidden = false;
+  document.getElementById('deadTitle').textContent = opts.title || '这个链接打不开';
+  document.getElementById('deadSub').textContent = opts.sub || '可能是下面这些原因：';
+  const box = document.getElementById('deadReasons');
+  box.innerHTML = (opts.reasons ||[['fa-clock', '分享已超过有效期'], ['fa-trash-can', '分享者删除了这条内容'], ['fa-server', '短链服务暂时不可用']]).map(r => `<li><i class="fa-solid ${r[0]}"></i> ${r[1]}</li>`).join('');
+  const dc = document.getElementById('deadCode');
+  if (opts.code){ dc.hidden = false; dc.innerHTML = `<span>短码</span><code>${App.esc(opts.code)}</code>`; } else dc.hidden = true;
+  document.getElementById('deadMine').hidden =!opts.mine;
+  App._deadCode = opts.code || '';
+  // 别让正常界面在下面闪
+  document.getElementById('appShell')?.setAttribute('aria-hidden', 'true');
+};
+App.hideDead = function (){ const v = document.getElementById('deadView'); if (v) v.hidden = true; };
+App.backToApp = function (){
+  App.hideDead();
+  if (history.replaceState) history.replaceState(null, document.title, location.pathname + location.search);
+};
+App.regenerateFromDead = async function (){
+  const rec = App.findInOutbox(App._deadCode);
+  if (!rec) return App.showNotice('找不到原文，无法重新生成');
+  const d = App.active().find(x => x.title === rec.title) || App.active()[0];
+  if (!d) return App.showNotice('本地已无这篇日记');
+  App.backToApp();
+  App.state.currentId = d.id;
+  await App.shareCurrent();
+  App.switchShareMode('short');
+};
+/* 入口：#s=<短码>。先显示加载态，超时才判失效 */
+App.checkShortLink = async function (){
+  const m = location.hash.match(/[#&]s=([A-Za-z0-9\-_]+)/);
+  if (!m) return false;
+  const code = m[1];
+  const mine = !!App.findInOutbox(code);
+  App.showDead({ title: '正在打开分享…', sub: '正在从短链服务读取内容', reasons: [], code: code, mine: false });
+  // 关键：失败时不要立刻切失效页，等 timer 到点（避免网络慢时误报"已失效"）
+  let fired = false;
+  const dead = (extra)=>{ App.showDead(Object.assign({ code: code, mine: mine,
+    reasons: mine ?[['fa-clock', '这条短链可能已被服务清理'], ['fa-server', '短链服务暂时不可用'], ['fa-network-wired', '网络异常，可稍后重试']] : undefined }, extra || {})); };
+  let timer = setTimeout(()=>{ fired = true; dead(); }, DEAD_TIMEOUT);
+  try {
+    let json;
+    try { json = await App.resolveShort(code, ''); }
+    catch (e){
+      if (e.message === 'NEED_PWD'){
+        clearTimeout(timer);
+        const pwd = await App.promptDialog('这条分享已加密，请输入口令：', '', 'password');
+        if (!pwd) return App.showDead({ title: '需要口令才能打开', sub: '你没有输入口令', reasons: [['fa-lock', '联系分享者获取口令']], code: code, mine: mine });
+        App.showDead({ title: '正在解密…', sub: '', reasons: [], code: code, mine: false });
+        timer = setTimeout(()=>{ fired = true; App.showDead({ title: '解密失败', sub: '口令可能不正确', reasons: [['fa-key', '口令错误，请向分享者确认']], code: code, mine: mine }); }, DEAD_TIMEOUT);
+        json = await App.resolveShort(code, pwd);
+      } else throw e;
+    }
+    clearTimeout(timer);
+    await App.ingestShareJSON(json);
+    App.hideDead();
+    return true;
+  } catch (e){
+    // 注意：这里不能 clearTimeout —— 未超时时正是靠它来切失效页的。
+    // 只有已超时（fired）才需要立刻确认；否则保留 timer 等它到点。
+    if (fired) dead();
+    return true;
+  }
+};
+/* 导入解析出的分享内容（长链 / 短链共用） */
+App.ingestShareJSON = async function (json){
+  const data = JSON.parse(json);
+  const dup = App.active().some(d => d.title === (data.t || '')&& d.content === (data.c || ''));
+  if (!dup){
+    const now = new Date().toISOString();
+    App.state.diaries.unshift({ id: Date.now().toString(36)+ Math.random().toString(36).slice(2, 7), title: data.t || '来自分享的日记', content: data.c || '', group: data.g || App.DEFAULT_GROUP, createdAt: now, updatedAt: now });
+    App.saveData();
+  }
+  App.renderSidebar(); App.renderMain();
+  App.showNotice(dup ? '该日记已存在，跳过' : '已导入分享日记！');
+  if (history.replaceState) history.replaceState(null, document.title, location.pathname + location.search);
+};
+
+App.clearAllData = async function (){ if (!App.state.diaries.length) return App.showNotice('本来就没有日记啦'); if (!await App.confirmDialog('确定清空所有日记？此操作不可恢复！', '全部清空', true)) return; App.state.diaries =[]; App.state.currentId = null; App.saveData(); App.renderSidebar(); App.renderMain(); App.showNotice('已全部清空'); };})(window);
+</script>
+<script>
+/* customSelect.js — 美化下拉框 */
+(function (global){ 'use strict'; const App = global.App; App.buildCustomSelect = function (){ const menu = document.getElementById('csMenu'); if (!menu) return; menu.innerHTML = Object.entries(App.AI).map(([v, c])=> `
+      <div class="cs-opt${v === 'deepseek' ? ' sel' : ''}" data-val="${v}" onclick="App.selectCustomOption('${v}')">
+        <span class="cs-badge" style="background:${c.color}">${c.badge}</span>
+        <span>${c.label}</span>
+        <i class="fa-solid fa-check cs-check"></i>
+      </div>`).join(''); }; App.syncCustomSelectUI = function (){ const sel = document.getElementById('aiProvider'); if (!sel) return; const menuEl = document.getElementById('csMenu'); if (menuEl && !menuEl.children.length) App.buildCustomSelect(); const v = sel.value || 'deepseek'; const c = App.AI[v]|| App.AI.deepseek; document.getElementById('csBadge').textContent = c.badge; document.getElementById('csBadge').style.background = c.color; document.getElementById('csLabel').textContent = c.label; const opts = document.getElementById('csMenu').querySelectorAll('.cs-opt'); opts.forEach(o => o.classList.toggle('sel', o.dataset.val === v)); }; App.toggleCustomSelect = function (){ const wrap = document.getElementById('csProvider'); const open = wrap.classList.toggle('open'); if (open){ const sel = document.getElementById('aiProvider').value; document.querySelectorAll('#csMenu .cs-opt').forEach(o =>{ o.classList.toggle('sel', o.dataset.val === sel); o.onclick =()=> App.selectCustomOption(o.dataset.val); }); } }; App.selectCustomOption = function (v){ const sel = document.getElementById('aiProvider'); if (sel.value === v){ document.getElementById('csProvider').classList.remove('open'); return;} sel.value = v; sel.dispatchEvent(new Event('change')); App.syncCustomSelectUI(); document.getElementById('csProvider').classList.remove('open'); }; App.csKey = function (e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); App.toggleCustomSelect();} if (e.key === 'Escape') document.getElementById('csProvider').classList.remove('open'); };})(window);
+</script>
+<script>
+/* ui.js — 渲染 / 阅读 / 编辑 / CRUD / 设置 */
+(function (global){ 'use strict'; const App = global.App; App.toggleSidebar = function (){ document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('open'); }; App.closeSidebar = function (){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('open'); }; App.renderSideQuick = function (){
+  const box = document.getElementById('sideQuick'); if (!box) return;
+  const cur = App.state.settings.currentGroup;
+  const n = App.active().filter(d => d.fav).length;
+  box.innerHTML = `
+    <button class="sq-item ${cur === App.FAV_GROUP ? 'active' : ''}" onclick="App.openFavGroup()">
+      <i class="fa-solid fa-star sq-star"></i>
+      <span>收藏</span>
+      <span class="sq-count">${n}</span>
+    </button>
+    <button class="sq-item ${cur === App.VAULT_GROUP ? 'active' : ''}" onclick="App.openVaultGroup()">
+      <i class="fa-solid ${App.vaultExists() ? (App.vaultIsOpen() ? 'fa-lock-open' : 'fa-lock') : 'fa-lock'} sq-lock"></i>
+      <span>私密容器</span>
+      <span class="sq-count">${App.vaultExists() ? (App.vaultIsOpen() ? '已解锁' : '锁定') : '未设置'}</span>
+    </button>`;
+}; App.renderSidebar = function (){ const list = document.getElementById('diaryList'); if (!App.active().length){ list.innerHTML = `<div class="empty-list"><i class="fa-solid fa-book-open" style="font-size:2.4rem;color:var(--muted);"></i><p>还没有日记</p></div>`; return; } list.innerHTML = App.active().map(d =>{ const dt = new Date(d.updatedAt); return `<div class="diary-item ${d.id === App.state.currentId ? 'active' : ''}" onclick="App.selectDiary('${d.id}')">
+        <div class="diary-item-title">${App.esc(d.title) || '未命名日记'}</div>
+        <div class="diary-item-preview">${App.esc(App.truncate(d.content, 30)) || '（无内容）'}</div>
+        <div class="diary-item-date">${dt.getFullYear()}/${App.pad(dt.getMonth() + 1)}/${App.pad(dt.getDate())}</div>
+      </div>`; }).join('');  App.renderSideQuick(); }; App.cardHTML = function (d){
+  const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP;
+  return `<div class="diary-card" onclick="App.selectDiary('${d.id}')">
+            ${d.fav ? '<i class="fa-solid fa-star card-fav" title="已收藏"></i>' : ''}
+            <button class="card-more" onclick="event.stopPropagation();App.cardMore('${d.id}', this)" title="更多"><i class="fa-solid fa-ellipsis"></i></button>
+            ${d.title ? `<div class="diary-card-title">${App.esc(App.truncate(d.title, 15))}${[...d.title].length > 15 ? '<span class="elip">…</span>' : ''}</div>` : ''}
+            <div class="diary-card-content">${App.esc(App.truncate(d.content, 30))}${[...(d.content || '')].length > 30 ? '<span class="elip">…</span>' : ''}</div>
+            ${App.getTags(d).length ? `<div class="card-tags">${App.getTags(d).map(g => `<span class="tag" onclick="event.stopPropagation();App.filterByTag('${App.escAttr(g)}')"><i class="fa-solid fa-tag"></i> ${App.esc(g)}</span>`).join('')}</div>` : ''}
+            <div class="diary-card-meta">
+              <span>${new Date(d.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span>
+              ${d.group && d.group !== def ? `<span class="card-group"><i class="fa-solid fa-folder"></i> ${App.esc(d.group)}</span>` : ''}
+            </div>
+          </div>`;
+};
+App.renderMain = function (){ const main = document.getElementById('mainView'); /* 私密容器是独立视图：内容加密存储，与普通日记完全隔离 */ if (App.state.settings.currentGroup === App.VAULT_GROUP){ if (App.vaultViewState && App.vaultViewState() === 'open' && App.renderVaultList) return App.renderVaultList(); main.innerHTML = `<div class="vault-empty"><i class="fa-solid fa-lock"></i><p>私密容器已锁定</p><p class="ve-sub">在左侧点「私密容器」输入密码进入</p></div>`; return; } const all = App.active(); const cur = App.state.settings.currentGroup; const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP; if (!all.length){ main.innerHTML = `<div class="welcome"><i class="fa-solid fa-feather-pointed" style="font-size:2.6rem;color:var(--accent);"></i><h2>开始你的第一篇日记</h2><p>点击右上角「新建」开始记录</p></div>`; return; } const tf = App.state.tagFilter; /* 「全部」分支末尾有 return，会把只写在函数末尾的插入跳过，故抽成函数两处都调 */ const paintFilterBar =()=>{ if (!tf) return; main.insertAdjacentHTML('afterbegin', `<div class="tag-filter-bar"><i class="fa-solid fa-tag"></i> 只看「${App.esc(tf)}」<button onclick="App.filterByTag('${App.escAttr(tf)}')">取消筛选</button></div>`); }; const isFav = cur === App.FAV_GROUP; const list =((isFav)? all.filter(d => d.fav) :(cur === '全部')? all : all.filter(d => d.group === cur)).filter(d => !tf || App.getTags(d).includes(tf)); if (cur === '全部'){ const groups ={}; list.forEach(d =>{ const day = d.updatedAt.split('T')[0];(groups[day]= groups[day]||[]).push(d);}); const today = new Date().toISOString().split('T')[0]; const yst = new Date(Date.now()- 864e5).toISOString().split('T')[0]; const label =(day)=>{ if (day === today) return '今天'; if (day === yst) return '昨天'; const [y, m, dd]= day.split('-'); return `${y}年${+m}月${+dd}日`; }; const card =(d)=> App.cardHTML(d); main.innerHTML = Object.keys(groups).sort((a, b)=> b.localeCompare(a)).map(day => `<div class="date-group">
+          <div class="date-label">${label(day)} <span class="date-count">${groups[day].length}</span></div>
+          ${groups[day].map(card).join('')}
+        </div>`).join(''); paintFilterBar(); return; } if (!isFav && App.isGroupFolded(cur)){ main.innerHTML = `<div class="welcome"><i class="fa-solid fa-folder-closed" style="font-size:2.6rem;color:var(--accent);"></i><h2>分组「${App.esc(cur)}」已折叠</h2><p>点击顶部分组可展开</p></div>`; return; } if (!list.length){ if (isFav){ main.innerHTML = `<div class="welcome"><i class="fa-solid fa-star" style="font-size:2.6rem;color:#e8a33d;"></i><h2>还没有收藏</h2><p>在日记卡片上点「收藏」，就会出现在这里</p></div>`; return; } main.innerHTML = `<div class="welcome"><i class="fa-solid fa-folder-open" style="font-size:2.6rem;color:var(--accent);"></i><h2>这个分组还没有日记</h2><p>点「新建」开始记录</p></div>`; return; } main.innerHTML = `<div class="date-group">
+        <div class="date-label"><i class="fa-solid ${isFav ? 'fa-star' : 'fa-folder-open'}"></i> ${isFav ? '收藏' : App.esc(cur)} <span class="date-count">${list.length}</span></div>
+        ${list.map(d => App.cardHTML(d)).join('')}
+      </div>`;   paintFilterBar();
+}; /* ============ 日记卡片「⋯」快捷菜单 ============ */
+App.closeCardMore = function (){ document.removeEventListener('click', App._onDocClickCard, true); document.removeEventListener('keydown', App._onKeyCard, true); window.removeEventListener('resize', App._closeCardNow); window.removeEventListener('scroll', App._closeCardNow, true); document.querySelectorAll('.card-menu.leaving').forEach(el => el.remove()); const m = document.getElementById('cardMoreMenu'); if (!m) return; if (!m.classList.contains('open')){ m.remove(); return;} m.id = 'cardMoreMenuLeaving'; m.classList.add('leaving'); m.classList.remove('open'); setTimeout(()=> m.remove(), 180); };
+App._closeCardNow = function (){ App.closeCardMore(); };
+App._onDocClickCard = function (e){ const m = document.getElementById('cardMoreMenu'); if (!m) return; if (e.target && e.target.closest && e.target.closest('.card-more')) return; if (e.target && m.contains(e.target)) return; App.closeCardMore(); };
+App._onKeyCard = function (e){ if (e.key === 'Escape') App.closeCardMore(); };
+App.cardMore = function (id, btn){
+  const existing = document.getElementById('cardMoreMenu');
+  if (existing){ const same = existing.dataset.id === id; App.closeCardMore(); if (same) return; }
+  const d = App.active().find(x => x.id === id); if (!d) return;
+  const menu = document.createElement('div');
+  menu.id = 'cardMoreMenu';
+  menu.className = 'card-menu';
+  menu.dataset.id = id;
+  menu.innerHTML = `
+      <button onclick="App.closeCardMore();App.toggleFav('${App.escAttr(id)}')"><i class="fa-solid fa-star"></i> ${d.fav ? '取消收藏' : '收藏'}</button>
+      <button onclick="App.closeCardMore();App.openTagEditor('${App.escAttr(id)}')"><i class="fa-solid fa-tag"></i> 标签${App.getTags(d).length ? '（' + App.getTags(d).length + '）' : ''}</button>
+      <button onclick="App.closeCardMore();App.renameDiary('${App.escAttr(id)}')"><i class="fa-solid fa-pen-to-square"></i> 重命名</button>
+      <div class="cm-sep"></div>
+      <button class="danger" onclick="App.closeCardMore();App.deleteDiary('${App.escAttr(id)}')"><i class="fa-solid fa-trash-can"></i> 删除</button>`;
+  document.body.appendChild(menu);
+  const r = btn.getBoundingClientRect();
+  const MARGIN = 8;
+  const mh = menu.offsetHeight || 150;
+  const wantBelow = r.bottom + MARGIN + mh <= window.innerHeight;
+  menu.style.top = (wantBelow ? r.bottom + MARGIN : r.top - MARGIN - mh) + 'px';
+  menu.style.left = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8) + 'px';
+  void menu.offsetWidth; menu.classList.add('open');
+  document.addEventListener('click', App._onDocClickCard, true);
+  document.addEventListener('keydown', App._onKeyCard, true);
+  window.addEventListener('resize', App._closeCardNow);
+  window.addEventListener('scroll', App._closeCardNow, true);
+};
+/* ============ 标签编辑器 ============ */
+App.openTagEditor = function (id){
+  const d = App.active().find(x => x.id === id); if (!d) return;
+  App._tagEditId = id;
+  const ov = document.getElementById('tagOverlay');
+  document.getElementById('tagEditorTitle').textContent = '标签 · ' + App.truncate(d.title || '未命名日记', 12);
+  App.renderTagEditor();
+  ov.classList.add('open');
+  setTimeout(()=>{ const i = document.getElementById('tagInput'); if (i) i.focus(); }, 40);
+};
+App.closeTagEditor = function (){ const ov = document.getElementById('tagOverlay'); if (ov) ov.classList.remove('open'); App._tagEditId = null; };
+App.renderTagEditor = function (){
+  const id = App._tagEditId; const d = App.active().find(x => x.id === id); if (!d) return;
+  const mine = App.getTags(d);
+  const box = document.getElementById('tagChips');
+  box.innerHTML = mine.length
+    ? mine.map(g => `<span class="chip">${App.esc(g)}<button onclick="App.removeTagAndRender('${App.escAttr(g)}')" title="移除"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
+    : '<span class="tag-empty">还没有标签，在下方输入后回车添加</span>';
+  // 常用标签建议（排除已添加的）
+  const sug = App.allTags().filter(g => !mine.includes(g)).slice(0, 12);
+  const sb = document.getElementById('tagSuggest');
+  sb.innerHTML = sug.length
+    ? '<span class="sug-label">常用：</span>' + sug.map(g => `<button class="sug" onclick="App.addTagAndRender('${App.escAttr(g)}')">+ ${App.esc(g)}</button>`).join('')
+    : '';
+};
+App.addTagAndRender = function (tag){
+  const okd = App.addTag(App._tagEditId, tag);
+  const inp = document.getElementById('tagInput'); if (inp) inp.value = '';
+  if (!okd){
+    const list = App.getTags(App.active().find(x => x.id === App._tagEditId));
+    App.showNotice(list.length >= 8 ? '最多 8 个标签' : (/^\s*$/.test(tag) ? '请输入标签' : '标签已存在或过长（≤12字）'));
+  }
+  App.renderTagEditor(); App.renderMain(); App.renderSidebar();
+};
+App.removeTagAndRender = function (tag){
+  App.removeTag(App._tagEditId, tag);
+  App.renderTagEditor(); App.renderMain(); App.renderSidebar();
+};
+App.onTagInputKey = function (e){
+  if (e.key === 'Enter'){ e.preventDefault(); App.addTagAndRender(e.target.value); }
+};
+/* 点卡片上的标签 -> 筛选 */
+App.filterByTag = function (tag){
+  App.state.tagFilter = (App.state.tagFilter === tag) ? null : tag;   // 再点一次取消
+  App.renderMain(); App.renderGroupBar();
+  App.showNotice(App.state.tagFilter ? '只看「' + tag + '」' : '已取消标签筛选');
+};
+App.toggleFav = function (id){ const d = App.active().find(x => x.id === id); if (!d) return; d.fav =!d.fav; App.saveData(); App.renderMain(); App.renderSidebar(); App.renderSideQuick(); App.renderGroupBar(); App.showNotice(d.fav ? '已收藏' : '已取消收藏'); };
+App.renameDiary = async function (id){
+  const d = App.active().find(x => x.id === id); if (!d) return;
+  const v = await App.promptDialog('重命名日记', d.title || '');
+  if (v === null || v === undefined) return;
+  const t2 = String(v).trim();
+  if (!t2){ App.showNotice('标题不能为空'); return; }
+  d.title = t2; d.updatedAt = new Date().toISOString();
+  App.saveData(); App.renderMain(); App.renderSidebar();
+  App.showNotice('已重命名');
+};
+/* 按 id 删除（不依赖当前选中项，避免误删） */
+App.deleteDiary = async function (id){
+  const d = App.active().find(x => x.id === id); if (!d) return;
+  if (!await App.confirmDialog('确定删除「' + App.truncate(d.title || '未命名日记', 15) + '」？删除后不可恢复！', '删除', true)) return;
+  App.state.diaries = App.active().filter(x => x.id !== id);
+  if (App.state.currentId === id) App.state.currentId = null;
+  App.saveData(); App.renderMain(); App.renderSidebar();
+  if (App.state.currentId === null){ App.closeReader(); App.closeEditor && App.closeEditor(); }
+  App.showNotice('已删除');
+};
+App.selectDiary = function (id){ App.state.currentId = id; App.renderSidebar(); App.closeSidebar(); if (App.state.settings.readMode) App.openReader(); else App.openEditor(); }; App.openReader = function (){ const d = App.active().find(x => x.id === App.state.currentId); if (!d) return; document.getElementById('readerTitle').textContent = d.title || '未命名日记'; document.getElementById('readerMeta').innerHTML = App.esc(new Date(d.updatedAt).toLocaleString('zh-CN'))+(d.group && d.group !== App.DEFAULT_GROUP ? '  ·  <i class="fa-solid fa-folder"></i> ' + App.esc(d.group) : ''); const rc = document.getElementById('readerContent'); rc.classList.add('md'); rc.innerHTML = App.markdownToHtml(d.content); document.getElementById('readerView').classList.add('open'); document.getElementById('fabEdit').classList.add('show'); }; App.closeReader = function (){ document.getElementById('readerView').classList.remove('open'); document.getElementById('fabEdit').classList.remove('show'); }; App.openEditor = function (){ const d = App.active().find(x => x.id === App.state.currentId); if (!d) return; document.getElementById('editorTitle').value = d.title; document.getElementById('editorContent').value = d.content; document.getElementById('editorView').classList.add('open'); App.closeReader(); if (App.state.settings.ai.apiKey) document.getElementById('fabAi').classList.add('show'); }; App.closeEditor = function (){ App.saveFromEditor(); document.getElementById('editorView').classList.remove('open'); App.renderMain(); App.closeAiMenu(); document.getElementById('fabAi').classList.remove('show'); }; App.saveFromEditor = function (){ const d = App.active().find(x => x.id === App.state.currentId); if (!d) return; d.title = document.getElementById('editorTitle').value.trim(); d.content = document.getElementById('editorContent').value; d.updatedAt = new Date().toISOString(); App.saveData(); }; App.saveAndExit = function (){ App.saveFromEditor(); App.closeEditor(); App.showNotice('<i class="fa-solid fa-floppy-disk"></i> 已保存', true);}; App.createNewDiary = function (){ /* 收藏是虚拟分组，不能作为新日记的 group，否则会造出孤儿数据 */ const raw = App.state.settings.currentGroup; const cur =(raw && raw !== '全部' && raw !== App.FAV_GROUP && raw !== App.VAULT_GROUP)? raw :(App.state.settings.defaultGroup || App.DEFAULT_GROUP); const d ={ id: Date.now().toString(36)+ Math.random().toString(36).slice(2, 7), title: '', content: '', group: cur, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), }; App.state.diaries.unshift(d); App.state.currentId = d.id; App.saveData(); App.renderSidebar(); App.renderMain(); App.openEditor(); }; App.deleteCurrentDiary = async function (){ const d = App.state.diaries.find(x => x.id === App.state.currentId); if (!d) return; if (!await App.confirmDialog('确定删除这篇日记？删除后不可恢复！', '删除', true)) return; App.state.diaries = App.state.diaries.filter(x => x.id !== App.state.currentId); App.state.currentId = null; App.saveData(); App.renderSidebar(); App.renderMain(); App.closeReader(); App.showNotice('已删除'); }; App.openSettings = function (){ App.syncSettingsUI(); document.getElementById('settingsOverlay').classList.add('open'); document.getElementById('settingsPanel').classList.add('open'); }; App.closeSettings = function (){ document.getElementById('settingsOverlay').classList.remove('open'); document.getElementById('settingsPanel').classList.remove('open'); }; ; App.toggleAiMenu = function (){ const m = document.getElementById('aiMenu'); const s = document.getElementById('aiScrim'); const open =!m.classList.contains('show'); m.classList.toggle('show', open); if (s) s.classList.toggle('show', open); if (open){ const inp = document.getElementById('aiInstInput'); if (inp) setTimeout(()=> inp.focus(), 220); } };; App.closeAiMenu = function (){ const m = document.getElementById('aiMenu'); const s = document.getElementById('aiScrim'); if (m) m.classList.remove('show'); if (s) s.classList.remove('show'); };; App.aiMenuRun = function (action){ App.closeAiMenu(); if (action === 'modify'){ const inst = document.getElementById('aiInstInput').value.trim(); if (!inst){ App.showNotice('请先输入改写指令'); document.getElementById('aiInstInput').focus(); return;} App.aiRun('modify', inst); document.getElementById('aiInstInput').value = ''; } else { App.aiRun(action); } }; App.mdInsert = function (before, after){ const el = document.getElementById('editorContent'); if (!el) return; const start = el.selectionStart, end = el.selectionEnd, val = el.value; let sel = val.slice(start, end); if (!sel){ if (after.indexOf('url')>= 0 || before.indexOf('url')>= 0) sel = ''; else if (/^[ \n]/.test(before)|| /^[#>]/.test(before)) sel = ''; else sel = '文本'; } el.value = val.slice(0, start)+ before + sel + after + val.slice(end); el.focus(); if (after) el.setSelectionRange(start + before.length, start + before.length + sel.length); else el.setSelectionRange(start + before.length + sel.length, start + before.length + sel.length); }; App.applyTheme = function (){ const theme = App.state.settings.theme || 'auto'; let dark = theme === 'dark'; if (theme === 'auto' && typeof window.matchMedia === 'function'){ try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches;} catch (e){ dark = false;} } document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light'); }; App.autoExportBackup = function (){ if (!App.state.settings.autoBackup) return; const blob = new Blob([JSON.stringify({ diaries: App.state.diaries, settings: App.state.settings }, null, 2)],{ type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); const d = new Date(); a.href = url; a.download = `backup-${d.getFullYear()}${App.pad(d.getMonth() + 1)}${App.pad(d.getDate())}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }; ; ; ; App.toggleSetting = function (key){ App.state.settings[key]=!App.state.settings[key]; App.saveSettings(); if (key === 'readMode') App.renderMain(); }; ; ; ; ; ; App.toggleGroupPanel = function (){ document.getElementById('groupPanel').classList.toggle('open'); document.getElementById('groupPanelOverlay').classList.toggle('open');}; App.closeGroupPanel = function (){ document.getElementById('groupPanel').classList.remove('open'); document.getElementById('groupPanelOverlay').classList.remove('open');}; App.addGroupFromPanel = function (){ const input = document.getElementById('newGroupName'); if (!input) return; const v = input.value.trim(); if (!v){ App.showNotice('请输入分组名称'); return;} if (App.state.settings.groups.includes(v)){ App.showNotice('分组已存在'); input.value = ''; return;} App.state.settings.groups.push(v); App.saveSettings(); App.renderGroupBar(); App.renderGroupManager(); input.value = ''; input.focus(); App.showNotice('已新建分组「' + v + '」'); }; ;})(window);
+</script>
+<script>
+/* movecopy.js — 分组间迁移与复制 */
+(function (global){ 'use strict'; const App = global.App; function currentDiary(){ const id = App.state.currentId; if (!id) return null; return App.active().find(d => d.id === id)|| null; } function groupRowHTML(g, currentGroup, opts){ const disabled = g === currentGroup; const cls = 'ai-menu-item' +(disabled ? ' mc-disabled' : ''); const icon = opts.icon; const label = App.esc(g)+(disabled ? ' <span style="color:var(--muted);font-size:.72rem;">· 当前</span>' : ''); const action = disabled ? 'return false' : `${opts.onclick}('${App.escAttr(g)}')`; return `<button class="${cls}" onclick="${action}" ${disabled ? 'disabled' : ''}>
+        <i class="${icon}"></i><span>${label}</span>
+      </button>`; } function fillMenu(listId, icon, onclickName){ const d = currentDiary(); const cur = d ? d.group : null; const box = document.getElementById(listId); if (!box) return; const groups = App.state.settings.groups.filter(g => g !== '全部'); if (!groups.length){ box.innerHTML = `<div class="ai-menu-foot">暂无分组</div>`; return;} box.innerHTML = groups.map(g => groupRowHTML(g, cur,{ icon, onclick: onclickName })).join(''); } App.toggleMoveCopyMenu = function (ev){ const menu = document.getElementById('moveCopyMenu'); if (!menu) return; if (ev && ev.target && menu.contains(ev.target)&& ev.target !== menu) return; const willOpen =!menu.classList.contains('show'); App.closeAiMenu(); if (!willOpen){ menu.classList.remove('show'); return;} fillMenu('moveCopyList', 'fa-arrow-right-to-bracket', 'App.moveDiaryToGroup'); fillMenu('copyToList', 'fa-copy', 'App.copyDiaryToGroup'); const btn = ev && ev.currentTarget; if (btn){ const r = btn.getBoundingClientRect(); menu.style.right =(window.innerWidth - r.right)+ 'px'; menu.style.top =(r.bottom + 6)+ 'px'; menu.style.left = 'auto'; menu.style.bottom = 'auto'; } requestAnimationFrame(()=> menu.classList.add('show')); setTimeout(()=> document.addEventListener('click', App._closeMoveCopyMenu,{ once: true }), 0); }; App._closeMoveCopyMenu = function (e){ const m = document.getElementById('moveCopyMenu'); if (m &&!m.contains(e.target)) m.classList.remove('show'); }; App.closeMoveCopyMenu = function (){ const m = document.getElementById('moveCopyMenu'); if (m) m.classList.remove('show'); }; App.moveDiaryToGroup = function (targetGroup){ const d = currentDiary(); if (!d){ App.showNotice('未选中日记'); return;} if (d.group === targetGroup){ App.closeMoveCopyMenu(); return;} const oldGroup = d.group; d.group = targetGroup; d.updatedAt = new Date().toISOString(); App.saveData(); App.renderGroupBar(); App.renderMain(); App.renderSidebar(); if (document.getElementById('readerView').classList.contains('open')) App.openReader(); App.closeMoveCopyMenu(); App.showNotice(`已移动到「${targetGroup}」` +(oldGroup ? `（原：${oldGroup}）` : '')); }; App.copyDiaryToGroup = function (targetGroup){ const src = currentDiary(); if (!src){ App.showNotice('未选中日记'); return;} const def = App.state.settings.defaultGroup || App.DEFAULT_GROUP; const copy = JSON.parse(JSON.stringify(src)); copy.id = Date.now().toString(36)+ Math.random().toString(36).slice(2, 7); copy.title =(src.title || '未命名')+ ' (副本)'; copy.group = targetGroup || def; copy.createdAt = new Date().toISOString(); copy.updatedAt = copy.createdAt; App.state.diaries.unshift(copy); App.saveData(); App.renderGroupBar(); App.renderMain(); App.renderSidebar(); App.closeMoveCopyMenu(); App.showNotice(`已复制一份到「${targetGroup || def}」`); };})(window);
+</script>
+<script>
+/* markdown-live.js — 编辑器高亮 / 实时预览 / 快捷键 */
+(function (global){ 'use strict'; const App = global.App ||(global.App ={}); const HL_RULES =[ { cls: 'md-h-codeblock', re: /^```[a-z]*$/i }, { cls: 'md-h-hr', re: /^ {0,3}(---|\*\*\*|___)\s*$/ }, { cls: 'md-h-h1', re: /^#\s+.*/ },{ cls: 'md-h-h2', re: /^##\s+.*/ }, { cls: 'md-h-h3', re: /^###\s+.*/ },{ cls: 'md-h-h4', re: /^####\s+.*/ }, { cls: 'md-h-quote', re: /^>\s?.*/ }, { cls: 'md-h-list', re: /^(\s*)(?:[-*+]|\d+\.)\s+.*/ }, { cls: 'md-h-task', re: /^(\s*)[-*+]\s+\[[ xX]\]\s+.*/ }, { cls: 'md-h-fence', re: /^```/ }, ]; const INLINE =[ { cls: 'md-h-code', re: /`[^`\n]+`/g }, { cls: 'md-h-bold', re: /\*\*[^*\n]+\*\*/g }, { cls: 'md-h-italic', re: /(?<!\*)\*[^*\n]+\*(?!\*)/g }, { cls: 'md-h-strike', re: /~~[^~\n]+~~/g }, { cls: 'md-h-link', re: /\[[^\]\n]+\]\([^)\n]+\)/g }, { cls: 'md-h-img', re: /!\[[^\]\n]*\]\([^)\n]+\)/g }, ]; function escapeForHL(s){ return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); } function highlightLine(line){ for (const r of HL_RULES){ if (r.re.test(line)) return `<span class="${r.cls}">${escapeForHL(line) || ' '}</span>`; } let result = escapeForHL(line); INLINE.forEach(({ cls, re })=>{ result = result.replace(re, m => `\u0001${cls}\u0002${escapeForHL(m)}\u0003`); }); result = result .replace(/\u0001([^\u0002]+)\u0002/g, '<span class="$1">') .replace(/\u0003/g, '</span>'); return result || ' '; } function buildHighlight(text){ const lines = String(text).split('\n'); let out = ''; let inCode = false; for (const raw of lines){ if (/^```[a-z]*\s*$/i.test(raw.trim())){ out += `<span class="md-h-codeblock">${escapeForHL(raw) || ' '}</span>\n`; inCode =!inCode; continue; } if (inCode){ out += `<span class="md-h-code-inner">${escapeForHL(raw) || ' '}</span>\n`; continue;} out += highlightLine(raw)+ '\n'; } return out; } let hlTimer = null; App.refreshMarkdownHighlight = function (){ const ta = document.getElementById('editorContent'); const hl = document.getElementById('mdHighlight'); if (!ta ||!hl) return; hl.innerHTML = buildHighlight(ta.value); hl.innerHTML += '\n'; }; App._scheduleHighlight = function (){ const ta = document.getElementById('editorContent'); if (!ta) return; clearTimeout(hlTimer); hlTimer = setTimeout(App.refreshMarkdownHighlight, 120); }; App._syncHighlightScroll = function (){ const ta = document.getElementById('editorContent'); const hl = document.getElementById('mdHighlight'); if (ta && hl) hl.scrollTop = ta.scrollTop; }; const MQ = '(min-width: 760px)'; App.toggleMarkdownPreview = function (){ const body = document.querySelector('.editor-body'); const ta = document.getElementById('editorContent'); const wrap = document.getElementById('mdInputWrap'); const preview = document.getElementById('mdPreview'); const btn = document.getElementById('mdPreviewBtn'); if (!ta ||!preview) return; const opening = preview.hasAttribute('hidden'); if (opening){ preview.removeAttribute('hidden'); const split = window.matchMedia ? window.matchMedia(MQ).matches : true; body && body.classList.add(split ? 'ed-split' : 'ed-stack'); if (wrap) wrap.classList.add('with-preview'); preview.innerHTML = App.markdownToHtml(ta.value); if (btn) btn.classList.add('active'); } else { preview.setAttribute('hidden', ''); body && body.classList.remove('ed-split', 'ed-stack'); if (wrap) wrap.classList.remove('with-preview'); if (btn) btn.classList.remove('active'); } }; let pvTimer = null; App._schedulePreview = function (){ const preview = document.getElementById('mdPreview'); if (!preview || preview.hasAttribute('hidden')) return; clearTimeout(pvTimer); pvTimer = setTimeout(()=>{ const ta = document.getElementById('editorContent'); if (ta) preview.innerHTML = App.markdownToHtml(ta.value); }, 200); }; const SHORTCUTS ={ 'b':{ before: '**', after: '**' }, 'i':{ before: '*', after: '*' }, 'k':{ before: '[', after: '](url)' }, '`':{ before: '`', after: '`' }, }; App.bindMarkdownShortcuts = function (){ const ta = document.getElementById('editorContent'); if (!ta || ta._mdBound) return; ta._mdBound = true; ta.addEventListener('keydown',(e)=>{ const mod = e.ctrlKey || e.metaKey; if (!mod) return; const key = e.key.toLowerCase(); if (key === 'p'){ e.preventDefault(); App.toggleMarkdownPreview(); return;} if (SHORTCUTS[key]){ e.preventDefault(); const { before, after }= SHORTCUTS[key]; App.mdInsert(before, after); return; } if (key === '1'){ e.preventDefault(); App.mdInsert('# ', ''); return;} if (key === '2'){ e.preventDefault(); App.mdInsert('## ', ''); return;} if (key === '3'){ e.preventDefault(); App.mdInsert('### ', ''); return;} }); ta.addEventListener('input',()=>{ App._scheduleHighlight(); App._schedulePreview();}); ta.addEventListener('scroll', App._syncHighlightScroll); ta.addEventListener('blur', App.refreshMarkdownHighlight); ta.addEventListener('focus', App.refreshMarkdownHighlight); }; const _origOpen = App.openEditor; App.openEditor = function (){ _origOpen.apply(this, arguments); App.bindMarkdownShortcuts(); App.refreshMarkdownHighlight(); };})(window);
+</script>
+<script>
+/* vault.js — 私密容器（AES-GCM 真加密）
+ * 设计要点：
+ * 1. 口令永不保存、永不上传，只存「验证块」（用同一口令加密的固定明文）
+ *    —— 进不去就没法验证口令，也就不存在后门
+ * 2. 主口令 / 备用口令各存一份验证块，任一正确即可进入（备用口令用于防忘）
+ * 3. 内容用「数据密钥」加密：数据密钥再由主口令派生，
+ *    这样改口令时不必重新加密全部内容（只重加密数据密钥）
+ * 4. 忘记口令 → 只能清空容器重设（内容不可恢复，界面已明确提示）
+ */
+(function (global){
+  'use strict';
+  const App = global.App;
+  const VKEY = 'notepad_diary_v2_vault';
+  const VAULT_GROUP = '__vault__';
+  App.VAULT_GROUP = VAULT_GROUP;
+
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64u = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+  /* PBKDF2 派生 */
+  async function derive(pwd, salt, iters){
+    const km = await crypto.subtle.importKey('raw', enc.encode(pwd), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iters || 150000, hash: 'SHA-256' },
+      km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encWith(key, text){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(text));
+    return { i: b64u(iv), d: b64u(new Uint8Array(ct)) };
+  }
+  async function decWith(key, pack){
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(pack.i) }, key, unb64u(pack.d));
+    return dec.decode(pt);
+  }
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+  /* ---------- 存储结构 ----------
+   * {
+   *   v: 1,
+   *   salt: <b64u>,            // 主口令派生盐
+   *   salt2: <b64u>,           // 备用口令派生盐
+   *   hasBackup: bool,
+   *   verify:  {i,d},          // 主口令验证块
+   *   verify2: {i,d},          // 备用口令验证块
+   *   dk:      {i,d},          // 被主口令加密的数据密钥
+   *   dk2:     {i,d},          // 被备用口令加密的同一数据密钥
+   *   items:   [ {id, iv, d, updatedAt} ]   // 用数据密钥加密的日记
+   * }
+   */
+  const MAGIC = 'zi-vault-ok';
+
+  function loadRaw(){ try { return JSON.parse(localStorage.getItem(VKEY) || 'null'); } catch (e){ return null; } }
+  function saveRaw(o){ localStorage.setItem(VKEY, JSON.stringify(o)); }
+  App.vaultExists = function (){ return !!loadRaw(); };
+  App.vaultHasBackup = function (){ const v = loadRaw(); return !!(v && v.hasBackup); };
+
+  /* 首次设置：主口令必填，备用口令可选 */
+  App.vaultSetup = async function (pwd, pwd2){
+    if (!pwd) throw new Error('请输入主密码');
+    const salt = rand(16), salt2 = rand(16);
+    const kMain = await derive(pwd, salt);
+    const verify = await encWith(kMain, MAGIC);
+    // 数据密钥：随机 32 字节，用 base64 表示
+    const dkRaw = btoa(String.fromCharCode(...rand(32))).replace(/=+$/, '');
+    const dk = await encWith(kMain, dkRaw);
+    let verify2 = null, dk2 = null, hasBackup = false;
+    if (pwd2){
+      if (pwd2 === pwd) throw new Error('备用密码不能与主密码相同');
+      const k2 = await derive(pwd2, salt2);
+      verify2 = await encWith(k2, MAGIC);
+      dk2 = await encWith(k2, dkRaw);
+      hasBackup = true;
+    }
+    saveRaw({ v: 1, salt: b64u(salt), salt2: b64u(salt2), hasBackup: hasBackup, verify: verify, verify2: verify2, dk: dk, dk2: dk2, items: [] });
+    return dkRaw;
+  };
+
+  /* 校验口令，返回数据密钥（错误返回 null） */
+  App.vaultUnlock = async function (pwd){
+    const v = loadRaw(); if (!v || !pwd) return null;
+    // 先试主口令
+    try {
+      const k = await derive(pwd, unb64u(v.salt));
+      if (await decWith(k, v.verify) === MAGIC) return await decWith(k, v.dk);
+    } catch (e){}
+    // 再试备用口令
+    if (v.hasBackup && v.verify2){
+      try {
+        const k = await derive(pwd, unb64u(v.salt2));
+        if (await decWith(k, v.verify2) === MAGIC) return await decWith(k, v.dk2);
+      } catch (e){}
+    }
+    return null;
+  };
+
+  /* 会话态：解锁后数据密钥只存内存，刷新即失效 */
+  App.vault = { open: false, dk: null };
+  App.vaultIsOpen = function (){ return !!(App.vault && App.vault.open && App.vault.dk); };
+  App.vaultLock = function (){ App.vault = { open: false, dk: null }; };
+
+  async function dkKey(){
+    if (!App.vaultIsOpen()) throw new Error('私密容器未解锁');
+    const km = await crypto.subtle.importKey('raw', enc.encode(App.vault.dk), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('zi-vault-item'), iterations: 1000, hash: 'SHA-256' },
+      km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  /* 读写条目 */
+  App.vaultList = async function (){
+    const v = loadRaw(); if (!v) return [];
+    const k = await dkKey();
+    const out = [];
+    for (const it of (v.items || [])){
+      try { out.push({ id: it.id, updatedAt: it.updatedAt, ...JSON.parse(await decWith(k, it)) }); }
+      catch (e){ out.push({ id: it.id, updatedAt: it.updatedAt, _broken: true, title: '（无法解密）', content: '' }); }
+    }
+    return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  };
+  App.vaultSave = async function (item){
+    const v = loadRaw(); if (!v) throw new Error('容器不存在');
+    const k = await dkKey();
+    item.updatedAt = new Date().toISOString();
+    const pack = await encWith(k, JSON.stringify({ title: item.title || '', content: item.content || '', tags: item.tags || [], fav: !!item.fav }));
+    // id 必须落在 pack 上：vaultList 是从 pack 解出来的，
+    // 若只写在加密内容里，解析出的对象会丢 id，导致更新/删除找不到目标
+    const id = item.id || ('v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    pack.id = id;
+    v.items = v.items || [];
+    const idx = v.items.findIndex(x => x.id === id);
+    if (idx >= 0) v.items[idx] = pack; else v.items.unshift(pack);
+    saveRaw(v);
+    return id;
+  };
+  App.vaultDelete = function (id){
+    const v = loadRaw(); if (!v) return;
+    v.items = (v.items || []).filter(x => x.id !== id);
+    saveRaw(v);
+  };
+  /* 忘记密码：清空重设（内容不可恢复） */
+  App.vaultReset = function (){
+    localStorage.removeItem(VKEY);
+    App.vaultLock();
+  };
+  /* 修改主密码：需先验证旧密码，用新密码重新加密数据密钥（内容无需重加密） */
+  App.vaultChangePwd = async function (oldPwd, newPwd){
+    const v = loadRaw(); if (!v) throw new Error('容器不存在');
+    let dkRaw = null, isMain = false;
+    try { const k = await derive(oldPwd, unb64u(v.salt)); if (await decWith(k, v.verify) === MAGIC){ dkRaw = await decWith(k, v.dk); isMain = true; } } catch (e){}
+    if (!isMain && v.hasBackup){
+      try { const k = await derive(oldPwd, unb64u(v.salt2)); if (await decWith(k, v.verify2) === MAGIC) dkRaw = await decWith(k, v.dk2); } catch (e){}
+    }
+    if (!dkRaw) throw new Error('原密码不正确');
+    const salt = rand(16);
+    const k = await derive(newPwd, salt);
+    v.salt = b64u(salt);
+    v.verify = await encWith(k, MAGIC);
+    v.dk = await encWith(k, dkRaw);
+    saveRaw(v);
+    App.vault.dk = dkRaw;
+  };
+})(window);
+</script>
+<script>
+/* vault-ui.js — 私密容器界面（设置密码 / 解锁 / 列表 / 编辑器） */
+(function (global){
+  'use strict';
+  const App = global.App;
+  const V = () => App.VAULT_GROUP;
+
+  /* 三种界面态：setup（首次设置）/ locked（解锁）/ open（已解锁） */
+  App.vaultViewState = function (){
+    if (!App.vaultExists()) return 'setup';
+    if (App.vaultIsOpen()) return 'open';
+    return 'locked';
+  };
+
+  App.openVaultGroup = function (){
+    App.state.settings.currentGroup = V();
+    App.saveSettings();
+    App.renderSideQuick(); App.renderSidebar(); App.renderMain(); App.renderGroupBar();
+    App.closeSidebar();
+    const st = App.vaultViewState();
+    if (st === 'setup') App.renderVaultSetup();
+    else if (st === 'locked') App.renderVaultLock();
+  };
+
+  /* ---------- 首次设置 ---------- */
+  App.renderVaultSetup = function (){
+    App.showVaultModal(`
+      <h2><i class="fa-solid fa-lock"></i> 设置私密容器</h2>
+      <p class="vault-tip">首次使用需要设置密码。密码<strong>不会上传也不会保存</strong>，忘记后<strong>无法找回</strong>，只能清空容器重设。</p>
+      <label class="vault-field"><span>主密码</span><input type="password" id="vPwd1" autocomplete="new-password" placeholder="至少 4 位"></label>
+      <label class="vault-field"><span>确认主密码</span><input type="password" id="vPwd2" autocomplete="new-password" placeholder="再输入一次"></label>
+      <label class="vault-field"><span>备用密码（可选）</span><input type="password" id="vPwdB" autocomplete="new-password" placeholder="忘记主密码时也能进"></label>
+      <p class="vault-warn"><i class="fa-solid fa-triangle-exclamation"></i> 建议设一个备用密码，否则忘记主密码就完全打不开了。</p>
+      <div class="vault-actions"><button class="new-btn" onclick="App.doVaultSetup()"><i class="fa-solid fa-check"></i> 创建</button></div>
+    `);
+  };
+  App.doVaultSetup = async function (){
+    const p1 = (document.getElementById('vPwd1') || {}).value || '';
+    const p2 = (document.getElementById('vPwd2') || {}).value || '';
+    const pb = (document.getElementById('vPwdB') || {}).value || '';
+    if (!p1) return App.showNotice('请输入主密码');
+    if (p1.length < 4) return App.showNotice('主密码至少 4 位');
+    if (p1 !== p2) return App.showNotice('两次输入的主密码不一致');
+    const btn = document.querySelector('#vaultModal .new-btn');
+    if (btn){ btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 创建中…'; }
+    try {
+      const dk = await App.vaultSetup(p1, pb);
+      App.vault = { open: true, dk: dk };
+      App.closeVaultModal();
+      App.renderMain();
+      App.showNotice('私密容器已创建');
+    } catch (e){
+      App.showNotice('创建失败：' + (e.message || e));
+      if (btn){ btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check"></i> 创建'; }
+    }
+  };
+
+  /* ---------- 解锁 ---------- */
+  App.renderVaultLock = function (){
+    App.showVaultModal(`
+      <h2><i class="fa-solid fa-lock"></i> 私密容器已锁定</h2>
+      <p class="vault-tip">输入${App.vaultHasBackup() ? '主密码或备用' : ''}密码进入。</p>
+      <label class="vault-field"><span>密码</span><input type="password" id="vUnlock" autocomplete="current-password" placeholder="输入密码" onkeydown="if(event.key==='Enter')App.doVaultUnlock()"></label>
+      <div class="vault-actions">
+        <button class="new-btn" onclick="App.doVaultUnlock()"><i class="fa-solid fa-unlock"></i> 进入</button>
+        <button class="new-btn ghost" onclick="App.confirmVaultReset()"><i class="fa-solid fa-triangle-exclamation"></i> 忘记密码</button>
+      </div>
+    `);
+    setTimeout(()=>{ const i = document.getElementById('vUnlock'); if (i) i.focus(); }, 40);
+  };
+  App.doVaultUnlock = async function (){
+    const p = (document.getElementById('vUnlock') || {}).value || '';
+    if (!p) return App.showNotice('请输入密码');
+    const btn = document.querySelector('#vaultModal .new-btn');
+    if (btn){ btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 验证中…'; }
+    try {
+      const dk = await App.vaultUnlock(p);
+      if (!dk){
+        App.showNotice('密码不正确');
+        if (btn){ btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock"></i> 进入'; }
+        return;
+      }
+      App.vault = { open: true, dk: dk };
+      App.closeVaultModal();
+      App.renderMain();
+      App.showNotice('已解锁');
+    } catch (e){
+      App.showNotice('解锁失败：' + (e.message || e));
+      if (btn){ btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock"></i> 进入'; }
+    }
+  };
+
+  /* ---------- 忘记密码：清空重设 ---------- */
+  App.confirmVaultReset = async function (){
+    if (!await App.confirmDialog('清空私密容器？\n\n密码无法找回，清空后里面的内容将永久丢失，只能重新设置密码。', '确认清空', true)) return;
+    App.vaultReset();
+    App.closeVaultModal();
+    App.renderMain();
+    App.showNotice('已清空，请重新设置密码');
+    setTimeout(()=> App.renderVaultSetup(), 200);
+  };
+
+  /* ---------- 弹窗容器 ---------- */
+  App.showVaultModal = function (html){
+    const ov = document.getElementById('vaultOverlay');
+    const body = document.getElementById('vaultBody');
+    if (!ov || !body){
+      // 兜底：直接在主区域渲染
+      const main = document.getElementById('mainView');
+      if (main) main.innerHTML = `<div class="vault-inline">${html}</div>`;
+      return;
+    }
+    body.innerHTML = html;
+    ov.classList.add('open');
+  };
+  App.closeVaultModal = function (){
+    const ov = document.getElementById('vaultOverlay'); if (ov) ov.classList.remove('open');
+  };
+
+  /* ---------- 已解锁：列表 ---------- */
+  App.renderVaultList = function (){
+    const main = document.getElementById('mainView'); if (!main) return;
+    main.innerHTML = `<div class="vault-bar">
+        <span class="vb-title"><i class="fa-solid fa-lock-open"></i> 私密容器</span>
+        <span class="vb-actions">
+          <button class="new-btn" onclick="App.vaultNew()"><i class="fa-solid fa-plus"></i><span class="nb-hide"> 新建</span></button>
+          <button class="icon-btn vb-lock" onclick="App.lockVault()" title="锁定"><i class="fa-solid fa-lock"></i></button>
+        </span>
+      </div>
+      <div class="vault-list" id="vaultList"><div class="vault-empty"><i class="fa-solid fa-spinner fa-spin"></i> 读取中…</div></div>`;
+    App.vaultList().then(items =>{
+      const box = document.getElementById('vaultList'); if (!box) return;
+      if (!items.length){
+        box.innerHTML = `<div class="vault-empty"><i class="fa-solid fa-box-open"></i><p>还没有私密日记</p><p class="ve-sub">点「新建」添加，内容会加密后保存</p></div>`;
+        return;
+      }
+      box.innerHTML = items.map(d => `<div class="vault-card" onclick="App.vaultEdit('${App.escAttr(d.id)}')">
+          ${d.fav ? '<i class="fa-solid fa-star card-fav"></i>' : ''}
+          <button class="card-more" onclick="event.stopPropagation();App.vaultItemMore('${App.escAttr(d.id)}', this)"><i class="fa-solid fa-ellipsis"></i></button>
+          <div class="diary-card-title">${App.esc(App.truncate(d.title || '未命名', 15))}</div>
+          <div class="diary-card-content">${App.esc(App.truncate(d.content || '', 30))}</div>
+        </div>`).join('');
+    }).catch(e =>{
+      const box = document.getElementById('vaultList');
+      if (box) box.innerHTML = `<div class="vault-empty"><i class="fa-solid fa-triangle-exclamation"></i><p>读取失败：${App.esc(e.message || e)}</p></div>`;
+    });
+  };
+
+  /* ---------- 新建 / 编辑 ---------- */
+  App.vaultNew = async function (){
+    const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await App.vaultSave({ id: id, title: '', content: '' });
+    App.vaultEdit(id);
+  };
+  App.vaultEdit = async function (id){
+    const items = await App.vaultList();
+    const d = items.find(x => x.id === id) || { id: id, title: '', content: '' };
+    const main = document.getElementById('mainView'); if (!main) return;
+    main.innerHTML = `<div class="vault-bar">
+        <button class="icon-btn" onclick="App.renderVaultList()"><i class="fa-solid fa-arrow-left"></i></button>
+        <input type="text" class="vault-title-input" id="vTitle" value="${App.escAttr(d.title || '')}" placeholder="标题">
+        <button class="new-btn" onclick="App.vaultSaveCurrent('${App.escAttr(id)}')"><i class="fa-solid fa-check"></i><span class="nb-hide"> 保存</span></button>
+      </div>
+      <textarea class="vault-editor" id="vContent" placeholder="写点什么…">${App.esc(d.content || '')}</textarea>`;
+  };
+  App.vaultSaveCurrent = async function (id){
+    const title = (document.getElementById('vTitle') || {}).value || '';
+    const content = (document.getElementById('vContent') || {}).value || '';
+    await App.vaultSave({ id: id, title: title, content: content });
+    App.showNotice('已保存到私密容器');
+    App.renderVaultList();
+  };
+  App.vaultItemMore = async function (id, btn){
+    App.closeCardMore();
+    const items = await App.vaultList();
+    const d = items.find(x => x.id === id) || {};
+    const menu = document.createElement('div');
+    menu.id = 'cardMoreMenu';
+    menu.className = 'card-menu';
+    menu.dataset.id = id;
+    menu.innerHTML = `
+      <button onclick="App.closeCardMore();App.vaultToggleFav('${App.escAttr(id)}')"><i class="fa-solid fa-star"></i> ${d.fav ? '取消收藏' : '收藏'}</button>
+      <div class="cm-sep"></div>
+      <button class="danger" onclick="App.closeCardMore();App.vaultDel('${App.escAttr(id)}')"><i class="fa-solid fa-trash-can"></i> 删除</button>`;
+    document.body.appendChild(menu);
+    const r = btn.getBoundingClientRect();
+    menu.style.top = (r.bottom + 8) + 'px';
+    menu.style.left = Math.min(r.left, window.innerWidth - 160) + 'px';
+    void menu.offsetWidth; menu.classList.add('open');
+    document.addEventListener('click', App._onDocClickCard, true);
+    document.addEventListener('keydown', App._onKeyCard, true);
+  };
+  App.vaultToggleFav = async function (id){
+    const items = await App.vaultList();
+    const d = items.find(x => x.id === id); if (!d) return;
+    d.fav = !d.fav;
+    await App.vaultSave(d);
+    App.renderVaultList();
+    App.showNotice(d.fav ? '已收藏' : '已取消收藏');
+  };
+  App.vaultDel = async function (id){
+    if (!await App.confirmDialog('删除这篇私密日记？删除后无法恢复。', '删除', true)) return;
+    App.vaultDelete(id);
+    App.renderVaultList();
+    App.showNotice('已删除');
+  };
+
+  /* ---------- 锁定 ---------- */
+  App.lockVault = function (){
+    App.vaultLock();
+    App.renderMain();
+    App.showNotice('已锁定');
+  };
+})(window);
+</script>
+<script>
+/* main.js — 初始化 / 全局事件 / 全局暴露 */
+(function (global){ 'use strict'; const App = global.App; App.init = async function (){ App.buildCustomSelect(); App.loadSettings(); App.loadData(); App.ensureGroupField(); App.ensureTagField(); App.applyTheme();   if (/[#&]s=/.test(location.hash)) App.checkShortLink(); else App.checkUrlShare(); if (!App.state.currentId && App.active().length){ App.state.currentId = App.active()[0].id; } App.renderGroupBar(); App.renderMain(); App.renderSidebar(); App.renderGroupManager(); if (App.state.settings.autoBackup){ try { App.autoExportBackup();} catch (e){ console.warn('自动备份失败', e);} } document.getElementById('btnNew')?.addEventListener('click', App.createNewDiary); document.querySelector('.new-btn')?.addEventListener('click',(e)=>{ if (e.target === e.currentTarget) App.createNewDiary(); }); document.querySelector('.topbar [onclick="openSettings()"]'); document.getElementById('btnMoveCopyEdit')?.addEventListener('click', App.toggleMoveCopyMenu); document.querySelector('.topbar')?.addEventListener('contextmenu',(e)=>{ e.preventDefault(); App.addGroupInline(); }); document.getElementById('groupBar')?.addEventListener('click',(e)=>{ const tab = e.target.closest('[onclick*="setCurrentGroup"]'); if (tab) return; }); document.addEventListener('keydown',(e)=>{ if ((e.ctrlKey || e.metaKey)&& e.key === 'n'){ e.preventDefault(); App.createNewDiary();} if (e.key === 'Escape'){ App.closeTagEditor(); App.closeCardMore(); App.closeGroupMore(); App.closeAiMenu(); App.closeGroupPanel(); App.closeMoveCopyMenu();} }); const editorContent = document.getElementById('editorContent'); if (editorContent){ editorContent.addEventListener('contextmenu', async (e)=>{ if (!App.state.settings.ai.apiKey) return; e.preventDefault(); const action = await App.confirmDialog('选择 AI 操作：\n【确定】= 润色全文\n【取消】= 取消', '润色'); App.aiRun(action ? 'polish' : 'continue'); }); } document.addEventListener('click',(e)=>{ const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return; const href = a.getAttribute('href')|| ''; if (/^https?:\/\//i.test(href)) return; e.preventDefault(); if (/^zi-book:\/\//.test(href)){ App.showNotice('应用内协议暂未支持：' + href); return;} App.showNotice('链接地址：' + href); }, true); }; App.init();})(window);
+
+(function (){ if (!window.App){ window.__EXPOSE_OK__ = false; return;} var A = window.App; var names =[ 'toggleSidebar', 'closeSidebar', 'openSettings', 'closeSettings', 'openGroupManager', 'createNewDiary', 'selectDiary', 'openReader', 'closeReader', 'openEditor', 'closeEditor', 'saveAndExit', 'saveFromEditor', 'toggleMoveCopyMenu', 'closeMoveCopyMenu', 'moveDiaryToGroup', 'copyDiaryToGroup', 'mdInsert', 'toggleMarkdownPreview', 'refreshMarkdownHighlight', 'bindMarkdownShortcuts', 'toggleCustomSelect', 'selectCustomOption', 'csKey', 'toggleAiMenu', 'closeAiMenu', 'aiMenuRun', 'shareCurrent', 'closeShareModal', 'copyShareUrl', 'deleteCurrentDiary', 'exportData', 'openImportModal', 'closeImportModal', 'doImport', 'clearAllData', 'saveAiConfig', 'readAiForm', 'testAi', 'onAiProviderChange', 'buildCustomSelect', 'vaultExists', 'vaultIsOpen', 'vaultHasBackup', 'vaultViewState', 'openVaultGroup', 'renderVaultSetup', 'renderVaultLock', 'renderVaultList', 'doVaultSetup', 'doVaultUnlock', 'confirmVaultReset', 'closeVaultModal', 'showVaultModal', 'lockVault', 'vaultNew', 'vaultEdit', 'vaultSaveCurrent', 'vaultItemMore', 'vaultToggleFav', 'vaultDel', 'vaultSave', 'vaultList', 'openFavGroup', 'renderSideQuick', 'openTagEditor', 'closeTagEditor', 'renderTagEditor', 'addTagAndRender', 'removeTagAndRender', 'onTagInputKey', 'filterByTag', 'cardMore', 'closeCardMore', 'toggleFav', 'renameDiary', 'deleteDiary', 'promptDialog', 'closePrompt', 'saveShareBase', 'renderShareBaseHint', 'toggleSetting', 'toggleGroupPanel', 'closeGroupPanel', 'addGroupFromPanel', 'renderGroupManager', 'renderGroupBar', 'renderSidebar', 'renderMain', 'promptDialog', 'applyTheme', 'showNotice', ]; for (var i = 0; i < names.length; i++){ var fn = names[i]; if (typeof A[fn]=== 'function') window[fn]= A[fn]; } window.__EXPOSE_OK__ = true;})();
+</script>
+</body>
+</html>

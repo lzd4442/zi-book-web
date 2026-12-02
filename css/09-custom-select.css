@@ -1,0 +1,166 @@
+/* 09-custom-select.css — 美化下拉框（含响应式 @media） */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.cs-wrap {
+  position:relative;
+  user-select:none
+}
+
+.cs-trigger {
+  width:100%;
+  box-sizing:border-box;
+  padding:11px 40px 11px 14px;
+  background:var(--card);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  font-size:.92rem;
+  color:var(--text);
+  cursor:pointer;
+  text-align:left;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:border-color .2s,box-shadow .2s;
+  appearance:none;
+  outline:none
+}
+
+.cs-trigger:hover {
+  border-color:var(--accent)
+}
+
+.cs-trigger:focus,.cs-wrap.open .cs-trigger {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-l)
+}
+
+.cs-trigger .cs-caret {
+  position:absolute;
+  right:14px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  font-size:.8rem;
+  transition:transform .25s
+}
+
+.cs-wrap.open .cs-caret {
+  transform:translateY(-50%) rotate(180deg)
+}
+
+.cs-trigger .cs-badge {
+  width:22px;
+  height:22px;
+  border-radius:6px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.72rem;
+  font-weight:700;
+  color:#fff;
+  flex:0 0 auto
+}
+
+.cs-menu {
+  display:none;
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  z-index:60;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 12px 32px rgba(0,0,0,.12);
+  padding:6px;
+  overflow:hidden;
+  opacity:0;
+  transform:translateY(-8px) scale(.98);
+  transform-origin:top center;
+  pointer-events:none;
+  transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)
+}
+
+.cs-wrap.open .cs-menu {
+  display:block
+}
+
+.cs-wrap.open .cs-menu {
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto
+}
+
+.cs-opt {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:.9rem;
+  transition:background .15s;
+  opacity:0;
+  transform:translateY(-6px);
+  animation:csIn .22s forwards
+}
+
+.cs-wrap.open .cs-opt {
+  animation:csIn .22s forwards
+}
+
+.cs-opt:hover {
+  background:var(--accent-l)
+}
+
+.cs-opt.sel {
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-weight:600
+}
+
+.cs-opt .cs-check {
+  margin-left:auto;
+  opacity:0;
+  transform:scale(.5);
+  transition:all .18s;
+  color:var(--accent)
+}
+
+.cs-opt.sel .cs-check {
+  opacity:1;
+  transform:scale(1)
+}
+
+@keyframes csIn {
+  to{opacity:1;
+  transform:translateY(0)}
+}
+
+.cs-opt:nth-child(1) {
+  animation-delay:.02s
+}
+
+.cs-opt:nth-child(2) {
+  animation-delay:.05s
+}
+
+.cs-opt:nth-child(3) {
+  animation-delay:.08s
+}
+
+.cs-opt:nth-child(4) {
+  animation-delay:.11s
+}
+
+.cs-opt:nth-child(5) {
+  animation-delay:.14s
+}
+
+.cs-opt:nth-child(n+6) {
+  animation-delay:.16s
+}
+
+@media (max-width:600px) {
+  .main{padding:16px}.reader-title{font-size:1.6rem}
+}

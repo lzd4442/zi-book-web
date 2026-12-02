@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记事本日记</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <link rel="stylesheet" href="css/01-base.css">
+    <link rel="stylesheet" href="css/02-topbar.css">
+    <link rel="stylesheet" href="css/03-sidebar.css">
+    <link rel="stylesheet" href="css/04-main.css">
+    <link rel="stylesheet" href="css/05-reader.css">
+    <link rel="stylesheet" href="css/06-editor.css">
+    <link rel="stylesheet" href="css/07-settings.css">
+    <link rel="stylesheet" href="css/08-modals.css">
+    <link rel="stylesheet" href="css/09-custom-select.css">
+    <link rel="stylesheet" href="css/10-groups.css">
+    <link rel="stylesheet" href="css/11-markdown.css">
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar()" title="菜单"><i class="fa-solid fa-bars"></i></button>
+        <h1><i class="fa-solid fa-book-open"></i> <span class="tb-title">记事本日记</span></h1>
+    </div>
+    <div class="topbar-right">
+        <button class="icon-btn" onclick="openSettings()" title="设置"><i class="fa-solid fa-gear"></i></button>
+        <button class="icon-btn" onclick="openGroupManager()" title="分组管理"><i class="fa-solid fa-folder-tree"></i></button>
+        <button class="new-btn" onclick="createNewDiary()" title="新建日记 (Ctrl+N)"><i class="fa-solid fa-plus"></i><span class="nb-label">新建</span></button>
+    </div>
+</div>
+
+<div class="group-bar" id="groupBar"></div>
+<main class="main" id="mainView"></main>
+
+<div class="overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fa-solid fa-list"></i> 所有日记</h2>
+        <button class="icon-btn" onclick="closeSidebar()" title="收起"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="side-quick" id="sideQuick"></div>
+    <div class="diary-list" id="diaryList"></div>
+</aside>
+
+<div class="reader" id="readerView">
+    <div class="reader-nav">
+        <button class="icon-btn" onclick="closeReader()" title="返回"><i class="fa-solid fa-arrow-left"></i></button>
+        <div style="display:flex; gap:8px;">
+            <button class="icon-btn" id="btnMoveCopy" onclick="toggleMoveCopyMenu(event)" title="迁移或复制到其他分组"><i class="fa-solid fa-right-long" style="transform: rotate(-45deg);"></i></button>
+            <button class="icon-btn" onclick="shareCurrent()" title="分享"><i class="fa-solid fa-share-nodes"></i></button>
+            <button class="icon-btn" onclick="deleteCurrentDiary()" title="删除"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+    </div>
+    <div class="reader-body">
+        <div class="reader-title" id="readerTitle"></div>
+        <div class="reader-meta" id="readerMeta"></div>
+        <div class="reader-content" id="readerContent"></div>
+    </div>
+    <button class="fab-edit" id="fabEdit" onclick="openEditor()"><i class="fa-solid fa-pen"></i></button>
+</div>
+
+<div class="editor" id="editorView">
+    <div class="editor-nav">
+        <button class="icon-btn" onclick="closeEditor()" title="返回"><i class="fa-solid fa-arrow-left"></i></button>
+        <div style="display:flex; gap:8px;">
+            <button class="icon-btn" id="btnMoveCopyEdit" onclick="toggleMoveCopyMenu(event)" title="迁移或复制到其他分组"><i class="fa-solid fa-right-long" style="transform: rotate(-45deg);"></i></button>
+            <button class="icon-btn" onclick="openSettings()" title="设置"><i class="fa-solid fa-gear"></i></button>
+            <button class="new-btn" onclick="saveAndExit()"><i class="fa-solid fa-check"></i> 完成</button>
+        </div>
+    </div>
+    <div class="editor-body">
+        <input type="text" class="editor-title" id="editorTitle" placeholder="标题..." autocomplete="off">
+        <div class="md-toolbar" id="mdToolbar">
+                <button data-md="bold" onclick="mdInsert('**','**')" title="粗体 (Ctrl+B)"><i class="fa-solid fa-bold"></i></button>
+                <button data-md="italic" onclick="mdInsert('*','*')" title="斜体 (Ctrl+I)"><i class="fa-solid fa-italic"></i></button>
+                <button data-md="strike" onclick="mdInsert('~~','~~')" title="删除线"><i class="fa-solid fa-strikethrough"></i></button>
+                <button data-md="code" onclick="mdInsert('`','`')" title="行内代码"><i class="fa-solid fa-code"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="h1" onclick="mdInsert('# ','')" title="一级标题"><i class="fa-solid fa-heading"></i><sub>1</sub></button>
+                <button data-md="h2" onclick="mdInsert('## ','')" title="二级标题"><i class="fa-solid fa-heading"></i><sub>2</sub></button>
+                <button data-md="h3" onclick="mdInsert('### ','')" title="三级标题"><i class="fa-solid fa-heading"></i><sub>3</sub></sub></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="quote" onclick="mdInsert('> ','')" title="引用"><i class="fa-solid fa-quote-left"></i></button>
+                <button data-md="ul" onclick="mdInsert('\n- ','')" title="无序列表"><i class="fa-solid fa-list-ul"></i></button>
+                <button data-md="ol" onclick="mdInsert('\n1. ','')" title="有序列表"><i class="fa-solid fa-list-ol"></i></button>
+                <button data-md="task" onclick="mdInsert('\n- [ ] ','')" title="任务列表"><i class="fa-solid fa-square-check"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="codeblock" onclick="mdInsert('```\n','\n```')" title="代码块"><i class="fa-solid fa-file-code"></i></button>
+                <button data-md="link" onclick="mdInsert('[','](url)')" title="链接 (Ctrl+K)"><i class="fa-solid fa-link"></i></button>
+                <button data-md="img" onclick="mdInsert('![','](url)')" title="图片"><i class="fa-solid fa-image"></i></button>
+                <button data-md="hr" onclick="mdInsert('\n---\n','')" title="分隔线"><i class="fa-solid fa-minus"></i></button>
+                <span class="md-tb-sep"></span>
+                <button data-md="preview" id="mdPreviewBtn" onclick="toggleMarkdownPreview()" title="实时预览 / 语法高亮 (Ctrl+P)"><i class="fa-solid fa-eye"></i></button>
+            </div>
+            <div class="md-input-wrap" id="mdInputWrap">
+                <div class="md-highlight" id="mdHighlight" aria-hidden="true"></div>
+                <textarea class="editor-content" id="editorContent" placeholder="支持 Markdown：# 标题、**加粗**、*斜体*、~~删除线~~、> 引用、- 列表、```代码``` ..." spellcheck="false"></textarea>
+            </div>
+            <div class="md-preview" id="mdPreview" hidden></div>
+    </div>
+    <button class="fab-ai" id="fabAi" onclick="toggleAiMenu()" title="AI 助手"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+    <div class="ai-scrim" id="aiScrim" onclick="closeAiMenu()"></div>
+    <div class="ai-menu ai-panel" id="aiMenu">
+        <div class="ai-menu-title">AI Copilot</div>
+        <button class="ai-menu-item" onclick="aiMenuRun('polish')"><i class="fa-solid fa-wand-magic-sparkles"></i> 润色全文</button>
+        <button class="ai-menu-item" onclick="aiMenuRun('continue')"><i class="fa-solid fa-forward"></i> 续写</button>
+        <div class="ai-menu-divider"></div>
+        <div class="ai-instruction">
+            <input type="text" id="aiInstInput" placeholder="按指令改写，如：更口语化" onkeydown="if(event.key==='Enter')aiMenuRun('modify')">
+            <button onclick="aiMenuRun('modify')">改写</button>
+        </div>
+        <div class="ai-menu-foot">内容直接从浏览器发往服务商</div>
+    </div>
+</div>
+
+<!-- 迁移 / 复制到分组（阅读、编辑顶部箭头按钮共用） -->
+<div class="ai-menu" id="moveCopyMenu" style="width:262px;">
+    <div class="ai-menu-title"><i class="fa-solid fa-arrow-right-to-bracket" style="transform:rotate(-45deg);"></i> 移动到其他分组</div>
+    <div id="moveCopyList" style="max-height:250px; overflow:auto;"></div>
+    <div class="ai-menu-divider"></div>
+    <div class="ai-menu-title"><i class="fa-solid fa-copy"></i> 复制到其他分组（原日记保留）</div>
+    <div id="copyToList" style="max-height:190px; overflow:auto;"></div>
+    <div class="ai-menu-foot">点击分组名即执行，操作后自动关闭</div>
+</div>
+
+<div class="overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+<div class="panel" id="settingsPanel">
+    <div class="panel-header">
+        <h2><i class="fa-solid fa-gear"></i> 设置</h2>
+        <button class="icon-btn" onclick="closeSettings()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-body">
+        <div class="group">
+            <h3><i class="fa-solid fa-desktop"></i> 界面</h3>
+            <div class="item">
+                <div><div class="item-label">默认阅读模式</div><div class="desc">打开日记时先进入阅读视图</div></div>
+                <div class="toggle active" id="toggleReadMode" onclick="toggleSetting('readMode')"></div>
+            </div>
+        </div>
+        <div class="group">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Copilot（润色 · 续写）</h3>
+            <div class="desc" style="margin-bottom:10px;">填入 API Key，请求直接从浏览器发往服务商，内容不经中间服务器。</div>
+            <div class="item" style="display:block;">
+                <div class="item-label">服务商</div>
+                <div class="cs-wrap" id="csProvider">
+                    <button type="button" class="cs-trigger" onclick="toggleCustomSelect()" onkeydown="csKey(event)">
+                        <span class="cs-badge" id="csBadge"></span>
+                        <span class="cs-label" id="csLabel"></span>
+                        <i class="fa-solid fa-caret-down cs-caret"></i>
+                    </button>
+                    <div class="cs-menu" id="csMenu"></div>
+                    <!-- 原生 select 藏起来，负责真实值 + 触发 onchange -->
+                    <select class="ai-input" id="aiProvider" onchange="onAiProviderChange()" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
+                        <option value="openai">OpenAI</option>
+                        <option value="deepseek">DeepSeek（推荐）</option>
+                        <option value="zhipu">智谱AI（Zhipu）</option>
+                        <option value="custom">自定义（兼容 OpenAI）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">API Key</div>
+                <input type="password" class="ai-input" id="aiApiKey" placeholder="sk-..." autocomplete="off">
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">模型 <span style="color:var(--muted);font-size:.72rem;">（留空用默认）</span></div>
+                <input type="text" class="ai-input" id="aiModel" placeholder="留空使用默认模型">
+                <div class="desc" id="aiModelHint"></div>
+            </div>
+            <div class="item" style="display:block;">
+                <div class="item-label">API 地址 <span style="color:var(--muted);font-size:.72rem;">（自定义时填）</span></div>
+                <input type="text" class="ai-input" id="aiBaseUrl" placeholder="https://api.openai.com/v1">
+            </div>
+            <div class="ai-status" id="aiStatus"></div>
+            <button class="new-btn" style="width:100%; margin-top:12px; justify-content:center;" onclick="saveAiConfig(true)"><i class="fa-solid fa-floppy-disk"></i> 保存并测试连接 →</button>
+        </div>
+        <div class="group">
+        <div class="group">
+            <h3><i class="fa-solid fa-link"></i> 分享短链<sup class="beta">BETA</sup></h3>
+            <div class="item" style="display:block;">
+                <div class="item-label">应用网址（用于短链回调）</div>
+                <div class="desc" style="margin-bottom:8px;">短链会跳转回这个地址。留空则用当前打开的地址（本地 file:// 打开的链接对方无法访问）。</div>
+                <input type="text" class="set-input" id="setShareBase" placeholder="https://你的域名/zi-book.html" oninput="App.saveShareBase(this.value)">
+                <div class="share-hint" id="shareBaseHint" style="margin:8px 0 0;"></div>
+            </div>
+        </div>
+            <h3><i class="fa-solid fa-database"></i> 数据</h3>
+            <div class="item" style="cursor:pointer;" onclick="exportData()"><div class="item-label"><i class="fa-solid fa-file-export"></i> 导出日记</div></div>
+            <div class="item" style="cursor:pointer;" onclick="openImportModal()"><div class="item-label"><i class="fa-solid fa-file-import"></i> 导入日记</div></div>
+            <div class="item" style="cursor:pointer;" onclick="clearAllData()"><div class="item-label" style="color:var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i> 清空全部</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="shareModal" onclick="closeShareModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-share-nodes"></i> 分享日记</h2>
+            <button class="icon-btn" onclick="closeShareModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <!-- 长链 / 短链 切换（胶囊风格，与顶栏统一） -->
+            <div class="seg" id="shareModeSeg">
+                <button class="seg-btn active" data-mode="long" onclick="App.switchShareMode('long')">
+                    <i class="fa-solid fa-link"></i> 长链
+                </button>
+                <button class="seg-btn" data-mode="short" onclick="App.switchShareMode('short')">
+                    <i class="fa-solid fa-link-slash"></i> 短链<sup class="beta">BETA</sup>
+                </button>
+            </div>
+
+            <div class="share-pane" id="paneLong">
+                <div class="hint">
+                    <i class="fa-solid fa-circle-info hint-ico"></i>
+                    <div class="hint-body">
+                        <b>内容全部塞在链接里</b>
+                        <small>不经过任何服务器；长文链接会比较长</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="share-pane" id="paneShort" hidden>
+                <div class="hint beta-hint">
+                    <i class="fa-solid fa-flask hint-ico"></i>
+                    <div class="hint-body">
+                        <b>短链功能尚处测试阶段</b>
+                        <small>依赖第三方服务与已部署的应用网址，可能随时失效。重要分享请用长链。</small>
+                    </div>
+                </div>
+                <div class="hint">
+                    <i class="fa-solid fa-shield-halved hint-ico"></i>
+                    <div class="hint-body">
+                        <b>内容不上传，只缩短链接</b>
+                        <small>zip1.io 仅做跳转，正文仍在链接里；长文建议直接用长链</small>
+                    </div>
+                </div>
+
+                <label class="switch-row">
+                    <span class="switch-text">
+                        <b>加访问口令</b>
+                        <small>对方需要口令才能打开（未满 8 位会失败）</small>
+                    </span>
+                    <input type="checkbox" id="shareUsePwd" onchange="App.toggleSharePwd()">
+                    <span class="switch" aria-hidden="true"></span>
+                </label>
+
+                <div class="share-pwd" id="sharePwdRow" hidden>
+                    <input type="password" id="sharePwd" placeholder="设置口令" autocomplete="new-password">
+                    <small class="pwd-tip">口令不会上传，忘记则无法恢复</small>
+                </div>
+
+                <button class="new-btn share-gen" id="btnGenShort" onclick="App.generateShortLink()">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 生成短链
+                </button>
+            </div>
+
+            <div class="url-box">
+                <input type="text" class="url-input" id="shareUrlInput" readonly>
+                <button class="copy-btn" onclick="copyShareUrl()">复制</button>
+            </div>
+            <div class="qr">
+                <div id="qrcode"></div>
+                <p class="desc" style="margin-top:14px;">用手机相机或微信扫码</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- 链接打不开（分享失效 / 短链取不到） -->
+<div class="dead-view" id="deadView" hidden>
+    <div class="dead-card">
+        <i class="fa-solid fa-link-slash dead-icon"></i>
+        <h2 id="deadTitle">这个链接打不开</h2>
+        <p class="dead-sub" id="deadSub">可能是下面这些原因：</p>
+        <ul class="dead-reasons" id="deadReasons">
+            <li><i class="fa-solid fa-clock"></i> 分享已超过有效期</li>
+            <li><i class="fa-solid fa-trash-can"></i> 分享者删除了这条内容</li>
+            <li><i class="fa-solid fa-server"></i> 短链服务暂时不可用</li>
+        </ul>
+        <div class="dead-code" id="deadCode" hidden></div>
+        <div class="dead-mine" id="deadMine" hidden>
+            <i class="fa-solid fa-circle-check"></i> 检测到这是你分享过的内容，要重新生成链接吗？
+            <button class="new-btn" onclick="App.regenerateFromDead()"><i class="fa-solid fa-rotate-right"></i> 重新生成</button>
+        </div>
+        <div class="dead-actions">
+            <button class="new-btn ghost" onclick="App.backToApp()"><i class="fa-solid fa-house"></i> 返回我的记事本</button>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="promptOverlay">
+    <div class="modal prompt-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2 id="promptTitle">输入</h2>
+            <button class="icon-btn" onclick="App.closePrompt(null)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="text" class="set-input" id="promptInput">
+            <div class="prompt-actions">
+                <button class="new-btn ghost" onclick="App.closePrompt(null)">取消</button>
+                <button class="new-btn" id="promptOk">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- 标签编辑器 -->
+<div class="modal-overlay" id="tagOverlay" onclick="App.closeTagEditor()">
+    <div class="modal tag-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-tags"></i> <span id="tagEditorTitle">标签</span></h2>
+            <button class="icon-btn" onclick="App.closeTagEditor()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="tag-chips" id="tagChips"></div>
+            <div class="tag-add">
+                <i class="fa-solid fa-tag"></i>
+                <input type="text" id="tagInput" placeholder="输入标签后回车，如：关于食物" onkeydown="App.onTagInputKey(event)" maxlength="12">
+                <button class="new-btn" onclick="App.addTagAndRender(document.getElementById('tagInput').value)">添加</button>
+            </div>
+            <div class="tag-suggest" id="tagSuggest"></div>
+            <p class="desc" style="margin-top:12px;font-size:.72rem;">最多 8 个标签，每个不超过 12 字。点标签可在列表中筛选。</p>
+        </div>
+    </div>
+</div>
+
+
+<!-- 私密容器 -->
+<div class="modal-overlay" id="vaultOverlay">
+    <div class="modal vault-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-lock"></i> 私密容器</h2>
+            <button class="icon-btn" onclick="App.closeVaultModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="vaultBody"></div>
+    </div>
+</div>
+
+<div class="notice" id="notice"><span id="noticeText"></span></div>
+
+
+<div class="modal-overlay" id="importModal" onclick="closeImportModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-file-import"></i> 导入日记</h2>
+            <button class="icon-btn" onclick="closeImportModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <textarea id="importInput" placeholder="粘贴分享链接（#share=...）或 Base64，多条换行分隔" style="width:100%; min-height:140px; border:1px solid var(--border); border-radius:var(--rs); padding:12px; font-size:.9rem; line-height:1.6; resize:vertical; outline:none; background:var(--bg);"></textarea>
+            <button class="new-btn" style="width:100%; margin-top:16px; justify-content:center;" onclick="doImport()">导入</button>
+        </div>
+    </div>
+</div>
+
+<div class="overlay" id="groupPanelOverlay" onclick="closeGroupPanel()"></div>
+<aside class="panel group-panel" id="groupPanel">
+    <div class="panel-header">
+        <h2><i class="fa-solid fa-folder-tree"></i> 分组管理</h2>
+        <button class="icon-btn" onclick="closeGroupPanel()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-body">
+        <div class="group">
+            <div class="desc" style="margin-bottom:10px;">日记可按分组归类，每篇只能属于一个分组。</div>
+            <div class="tree-new">
+                <i class="fa-solid fa-folder-plus"></i>
+                <input id="newGroupName" placeholder="新建分组名称" maxlength="20" onkeydown="if(event.key==='Enter')addGroupFromPanel()">
+                <button class="tree-act" title="确定" onclick="addGroupFromPanel()"><i class="fa-solid fa-check"></i></button>
+            </div>
+            <div id="groupManagerList"></div>
+        </div>
+    </div>
+</aside>
+
+<div class="modal-overlay" id="confirmOverlay">
+    <div class="modal" style="max-width:380px;">
+        <div class="confirm-body" id="confirmText"></div>
+        <div class="confirm-actions">
+            <button class="confirm-cancel" id="confirmCancel">取消</button>
+            <button class="confirm-ok danger" id="confirmOk">确定</button>
+        </div>
+    </div>
+</div>
+
+    
+    
+    
+    
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/markdown.js"></script>
+    <script src="js/groups.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/share.js"></script>
+    <script src="js/customSelect.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/movecopy.js"></script>
+    <script src="js/markdown-live.js"></script>
+    <script src="js/vault.js"></script>
+    <script src="js/vault-ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

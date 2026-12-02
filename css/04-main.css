@@ -1,0 +1,449 @@
+/* 04-main.css — 主页 / 日期分组 / 卡片 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.main {
+  max-width:760px;
+  margin:0 auto;
+  padding:24px
+}
+
+.welcome {
+  text-align:center;
+  padding:80px 20px;
+  color:var(--muted)
+}
+
+.welcome i {
+  font-size:4rem;
+  opacity:.3;
+  margin-bottom:20px
+}
+
+.date-group {
+  margin-bottom:32px
+}
+
+.date-label {
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  margin-bottom:12px;
+  padding-left:4px
+}
+
+.diary-card {
+  background:var(--card);
+  border-radius:var(--r);
+  padding:22px 26px;
+  margin-bottom:16px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+  cursor:pointer;
+  border:1px solid var(--border);
+  transition:transform .15s,box-shadow .15s
+}
+
+.diary-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 10px 40px rgba(0,0,0,.12)
+}
+
+.diary-card-title {
+  font-size:1.35rem;
+  font-weight:700;
+  margin-bottom:8px
+}
+
+.diary-card-content {
+  font-size:.98rem;
+  line-height:1.7;
+  white-space:pre-wrap;
+  word-wrap:break-word
+}
+
+.diary-card-meta {
+  display:flex;
+  gap:12px;
+  margin-top:14px;
+  font-size:.75rem;
+  color:var(--muted)
+}
+
+/* ============ 日记卡片「⋯」快捷操作 ============ */
+.diary-card {
+  position:relative
+}
+
+/* 收藏星标：左上角（黄色实心） */
+.card-fav {
+  position:absolute;
+  top:14px;
+  left:16px;
+  color:#f0b429;
+  font-size:.88rem;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))
+}
+
+/* 有星标时标题右移让位，避免重叠 */
+.diary-card:has(.card-fav) .diary-card-title {
+  padding-left:20px
+}
+
+/* 不支持 :has() 时的退路：直接给标题整体留白 */
+.diary-card-title {
+  position:relative
+}
+
+/* ⋯ 按钮：右下角，hover 才显形 */
+.card-more {
+  position:absolute;
+  right:12px;
+  bottom:10px;
+  width:28px;
+  height:28px;
+  border:none;
+  background:transparent;
+  border-radius:50%;
+  color:var(--muted);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transition:opacity .16s,background .16s,color .16s;
+  font-size:.9rem
+}
+
+.diary-card:hover .card-more,
+.card-more:focus-visible {
+  opacity:1
+}
+
+.card-more:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+/* 菜单：复用 .gf-more-menu 的视觉，独立定位逻辑 */
+.card-menu {
+  position:fixed;
+  z-index:900;
+  min-width:150px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  opacity:0;
+  transform:translateY(-6px) scale(.96);
+  transform-origin:top left;
+  transition:opacity .15s ease,transform .15s cubic-bezier(.2,.9,.3,1.2)
+}
+
+.card-menu.open {
+  opacity:1;
+  transform:translateY(0) scale(1)
+}
+
+.card-menu.leaving {
+  pointer-events:none
+}
+
+.card-menu button {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:9px 10px;
+  border:none;
+  background:transparent;
+  border-radius:9px;
+  font-size:.84rem;
+  color:var(--text);
+  cursor:pointer;
+  text-align:left;
+  font-family:inherit
+}
+
+.card-menu button:hover {
+  background:var(--hover)
+}
+
+.card-menu button i {
+  width:14px;
+  text-align:center;
+  color:var(--muted);
+  flex:0 0 auto
+}
+
+.card-menu button.danger,
+.card-menu button.danger i {
+  color:#c0392b
+}
+
+.card-menu .cm-sep {
+  height:1px;
+  background:var(--border);
+  margin:3px 4px
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .card-menu{transition:none}
+}
+
+/* 触屏没有 hover：⋯ 常显 */
+@media (hover:none) {
+  .card-more{opacity:.55}
+}
+
+/* ============ 标签 ============ */
+.card-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:10px
+}
+
+.tag {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border-radius:999px;
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-size:.71rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s,transform .15s;
+  border:1px solid transparent
+}
+
+.tag i {
+  font-size:.62rem;
+  opacity:.75
+}
+
+.tag:hover {
+  background:var(--accent);
+  color:#fff;
+  transform:translateY(-1px)
+}
+
+.tag:hover i {
+  opacity:1
+}
+
+/* 标签筛选提示条 */
+.tag-filter-bar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 14px;
+  margin-bottom:14px;
+  border-radius:999px;
+  background:var(--accent-l);
+  color:var(--accent-d);
+  font-size:.8rem;
+  font-weight:600
+}
+
+.tag-filter-bar button {
+  margin-left:auto;
+  border:none;
+  background:transparent;
+  color:var(--accent);
+  font-size:.75rem;
+  cursor:pointer;
+  text-decoration:underline;
+  font-family:inherit
+}
+
+/* ============ 私密容器视图 ============ */
+.vault-bar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+  min-width:0
+}
+
+.vb-title {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:.9rem;
+  font-weight:700;
+  min-width:0;              /* 关键：允许收缩，否则长标题会把按钮挤出屏幕 */
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis
+}
+
+.vb-title i {
+  color:var(--accent)
+}
+
+.vb-actions {
+  margin-left:auto;
+  display:flex;
+  gap:7px;
+  flex:0 0 auto
+}
+
+/* 窄屏：按钮只留图标，省出横向空间 */
+@media (max-width:430px) {
+  .vb-actions .new-btn {
+    padding:6px 10px;
+    font-size:.78rem
+  }
+  .vb-actions .nb-hide {
+    display:none
+  }
+}
+
+.vb-actions .ghost {
+  background:transparent;
+  color:var(--sub);
+  border:1px solid var(--border)
+}
+
+.vault-list {
+  display:flex;
+  flex-direction:column;
+  gap:12px
+}
+
+.vault-card {
+  position:relative;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:16px 18px 26px;
+  cursor:pointer;
+  transition:transform .15s,box-shadow .15s
+}
+
+.vault-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(0,0,0,.07)
+}
+
+.vault-empty {
+  text-align:center;
+  padding:36px 16px;
+  color:var(--muted)
+}
+
+.vault-empty i {
+  font-size:2rem;
+  margin-bottom:10px;
+  color:var(--accent)
+}
+
+.vault-empty p {
+  font-size:.88rem;
+  margin-top:6px
+}
+
+.ve-sub {
+  font-size:.76rem !important;
+  color:var(--muted)
+}
+
+.vault-title-input {
+  flex:1;
+  border:none;
+  background:transparent;
+  font-size:1rem;
+  font-weight:700;
+  font-family:inherit;
+  outline:none;
+  color:var(--text);
+  min-width:0
+}
+
+.vault-editor {
+  display:block;
+  width:100%;
+  /* 不用固定 vh：顶栏+分组栏已占去约 140px，52vh 在手机上会撑出屏幕 */
+  height:calc(100vh - 260px);
+  min-height:180px;
+  max-height:60vh;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:14px 16px;
+  font-size:.95rem;
+  line-height:1.8;
+  font-family:inherit;
+  outline:none;
+  background:var(--card);
+  color:var(--text);
+  resize:vertical;
+  box-sizing:border-box
+}
+
+.vault-editor:focus {
+  border-color:var(--accent)
+}
+
+.sq-lock {
+  color:var(--muted)
+}
+
+.sq-item.active .sq-lock {
+  color:var(--accent)
+}
+
+/* 私密容器：整体防溢出 */
+.vault-card {
+  padding:14px 16px 24px
+}
+
+.vault-title-input {
+  min-width:0
+}
+
+/* 窄屏进一步压缩 */
+@media (max-width:430px) {
+  .vault-bar{ margin-bottom:12px; padding-bottom:9px }
+  .vault-editor{ height:calc(100vh - 230px); padding:12px 14px }
+  .vault-empty{ padding:28px 12px }
+}
+
+@media (max-width:360px) {
+  .vb-title{ font-size:.85rem }
+  .vault-editor{ height:calc(100vh - 215px) }
+}
+
+/* 锁定按钮：小圆点，比带文字的胶囊省一半横向空间 */
+.vb-lock {
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--sub);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex:0 0 auto;
+  font-size:.8rem;
+  transition:background .15s,color .15s
+}
+
+.vb-lock:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+@media (max-width:430px) {
+  .vb-lock{ width:30px; height:30px }
+}

@@ -1,0 +1,145 @@
+/* 11-markdown.css — Markdown 渲染样式 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.md {
+  line-height:1.85;
+  word-wrap:break-word
+}
+
+.md h1,.md h2,.md h3 {
+  margin:.9em 0 .4em;
+  font-weight:700;
+  line-height:1.3
+}
+
+.md h1 {
+  font-size:1.5em;
+  border-bottom:1px solid var(--border);
+  padding-bottom:.3em
+}
+
+.md h2 {
+  font-size:1.28em
+}
+
+.md h3 {
+  font-size:1.12em
+}
+
+.md p {
+  margin:.6em 0
+}
+
+.md ul,.md ol {
+  margin:.6em 0;
+  padding-left:1.6em
+}
+
+.md li {
+  margin:.25em 0
+}
+
+.md blockquote {
+  margin:.8em 0;
+  padding:.4em .9em;
+  border-left:4px solid var(--accent);
+  background:var(--accent-l);
+  color:var(--sub);
+  border-radius:0 6px 6px 0
+}
+
+.md code {
+  background:var(--bg);
+  padding:2px 6px;
+  border-radius:4px;
+  font-size:.88em;
+  font-family:'SF Mono',Consolas,monospace
+}
+
+.md pre {
+  background:#1e1e2e;
+  color:#cdd6f4;
+  padding:14px 16px;
+  border-radius:10px;
+  overflow-x:auto;
+  margin:.8em 0
+}
+
+.md pre code {
+  background:none;
+  padding:0;
+  color:inherit;
+  font-size:.85rem
+}
+
+.md a {
+  color:var(--accent);
+  text-decoration:none
+}
+
+.md a:hover {
+  text-decoration:underline
+}
+
+.md hr {
+  border:none;
+  border-top:1px solid var(--border);
+  margin:1em 0
+}
+
+.md img {
+  max-width:100%;
+  border-radius:8px
+}
+
+.md strong {
+  font-weight:700
+}
+
+.md em {
+  font-style:italic
+}
+
+.md table {
+  border-collapse:collapse;
+  width:100%;
+  margin:.8em 0;
+  font-size:.9em
+}
+
+.md th,.md td {
+  border:1px solid var(--border);
+  padding:6px 10px;
+  text-align:left
+}
+
+.md th {
+  background:var(--bg)
+}
+
+.md-toolbar {
+  display:flex;
+  gap:4px;
+  padding:0 0 10px;
+  flex-wrap:wrap
+}
+
+.md-toolbar button {
+  width:32px;
+  height:32px;
+  border:1px solid var(--border);
+  background:var(--card);
+  border-radius:7px;
+  cursor:pointer;
+  font-size:.85rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--sub);
+  transition:all .15s
+}
+
+.md-toolbar button:hover {
+  border-color:var(--accent);
+  color:var(--accent)
+}

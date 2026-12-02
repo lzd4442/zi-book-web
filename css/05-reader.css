@@ -1,0 +1,83 @@
+/* 05-reader.css — 阅读模式 / 编辑 FAB */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.reader {
+  position:fixed;
+  inset:0;
+  background:var(--bg);
+  z-index:300;
+  overflow-y:auto;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .3s
+}
+
+.reader.open {
+  opacity:1;
+  visibility:visible
+}
+
+.reader-nav {
+  position:sticky;
+  top:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 24px;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border)
+}
+
+.reader-body {
+  max-width:680px;
+  margin:0 auto;
+  padding:40px 24px 80px
+}
+
+.reader-title {
+  font-size:2rem;
+  font-weight:800;
+  margin-bottom:12px
+}
+
+.reader-meta {
+  font-size:.85rem;
+  color:var(--muted);
+  margin-bottom:32px
+}
+
+.reader-content {
+  font-size:1.1rem;
+  line-height:1.9;
+  white-space:pre-wrap;
+  word-wrap:break-word
+}
+
+.fab-edit {
+  position:fixed;
+  right:24px;
+  bottom:24px;
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  font-size:1.3rem;
+  cursor:pointer;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  z-index:350;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  transition:transform .2s
+}
+
+.fab-edit:hover {
+  transform:scale(1.08)
+}
+
+.fab-edit.show {
+  display:flex
+}

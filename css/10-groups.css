@@ -1,0 +1,473 @@
+/* 10-groups.css — 分组胶囊条 / 操作菜单 / VS Code 风格文件树 */
+/* 由 TAB3 产物按原文顺序精确切分，级联顺序与原文一致 */
+
+.group-panel {
+  z-index:502
+}
+
+/* ============ 分组胶囊条（TAB4 现代化改版） ============ */
+
+.group-bar {
+  padding:10px 4px 2px;
+  max-width:760px;
+  margin:0 auto
+}
+
+.group-tabs {
+  display:flex;
+  gap:4px;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:2px
+}
+
+.group-tabs::-webkit-scrollbar {
+  display:none
+}
+
+/* 胶囊：无边框、柔和高亮、选中为实心强调色 */
+.group-tab {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:.83rem;
+  line-height:1.4;
+  cursor:pointer;
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--sub);
+  transition:background .16s,color .16s,border-color .16s;
+  user-select:none;
+  white-space:nowrap;
+  flex-shrink:0
+}
+
+.group-tab:hover {
+  background:var(--hover);
+  color:var(--text)
+}
+
+.group-tab.active {
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(46,125,99,.28)
+}
+
+.group-tab i.fa-folder-open,
+.group-tab i.fa-folder-closed,
+.group-tab i.fa-layer-group {
+  font-size:.78rem;
+  opacity:.85
+}
+
+.group-tab.folded {
+  opacity:.6
+}
+
+/* 计数徽章：未选中弱化，选中时半透明白底 */
+.group-tab .gt-count {
+  font-size:.7rem;
+  font-weight:600;
+  opacity:.7;
+  background:rgba(0,0,0,.06);
+  padding:0 6px;
+  border-radius:999px;
+  min-width:18px;
+  text-align:center
+}
+
+.group-tab.active .gt-count {
+  background:rgba(255,255,255,.25);
+  color:#fff;
+  opacity:.95
+}
+
+/* 更多按钮：默认隐藏，hover 或选中时才出现（减少视觉噪音） */
+.group-tab .gt-more {
+  margin-left:2px;
+  font-size:.72rem;
+  width:0;
+  opacity:0;
+  overflow:hidden;
+  transition:opacity .15s,width .15s
+}
+
+.group-tab:hover .gt-more,
+.group-tab.active .gt-more {
+  width:auto;
+  opacity:.7
+}
+
+.group-tab .gt-more:hover {
+  opacity:1
+}
+
+/* 新建分组：虚线胶囊 */
+.group-add {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:.8rem;
+  cursor:pointer;
+  color:var(--accent);
+  border:1px dashed var(--accent);
+  background:transparent;
+  transition:background .18s;
+  flex-shrink:0;
+  white-space:nowrap
+}
+
+.group-add:hover {
+  background:var(--accent-l)
+}
+
+.group-add.editing {
+  border-style:solid;
+  background:var(--accent-l);
+  cursor:default
+}
+
+.group-add input.group-add-input {
+  width:120px;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:.85rem;
+  color:var(--text);
+  font-family:inherit
+}
+
+.group-add input.group-add-input::placeholder {
+  color:var(--muted)
+}
+
+.group-add .gt-ok,.group-add .gt-cancel {
+  font-size:.8rem;
+  opacity:.7;
+  cursor:pointer
+}
+
+.group-add .gt-ok:hover {
+  opacity:1;
+  color:var(--accent)
+}
+
+.group-add .gt-cancel:hover {
+  opacity:1;
+  color:#e05
+}
+
+/* ============ 操作菜单 ============ */
+
+.gf-more-menu {
+  position:fixed;
+  z-index:900;
+  min-width:168px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  opacity:0;
+  transform:translateY(-6px) scale(.96);
+  transform-origin:top left;
+  /* 进出场动画：打开 .15s，关闭略快 .12s，退场带轻微上收 */
+  transition:opacity .15s ease,transform .15s cubic-bezier(.2,.9,.3,1.2)
+}
+
+.gf-more-menu.open {
+  opacity:1;
+  transform:translateY(0) scale(1)
+}
+
+/* 关闭时先移除 .open 触发淡出，180ms 后才真正 remove（见 closeGroupMore） */
+.gf-more-menu.leaving {
+  pointer-events:none
+}
+
+/* 无障碍：系统开启「减少动态效果」时直接关掉过渡 */
+@media (prefers-reduced-motion:reduce) {
+  .gf-more-menu{transition:none}
+}
+
+.gf-more-menu button {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:10px 12px;
+  border:none;
+  background:transparent;
+  border-radius:9px;
+  font-size:.88rem;
+  color:var(--text);
+  cursor:pointer;
+  font-family:inherit;
+  transition:background .12s;
+  text-align:left
+}
+
+.gf-more-menu button i {
+  width:16px;
+  text-align:center;
+  color:var(--sub);
+  font-size:.85rem
+}
+
+.gf-more-menu button:hover {
+  background:var(--accent-l)
+}
+
+.gf-more-menu button:hover i {
+  color:var(--accent)
+}
+
+.gf-more-menu button.danger {
+  color:#e05
+}
+
+.gf-more-menu button.danger i {
+  color:#e05
+}
+
+.gf-more-menu button.danger:hover {
+  background:rgba(224,80,80,.1)
+}
+
+.gf-more-menu .gm-sep {
+  height:1px;
+  background:var(--border);
+  margin:4px 2px
+}
+
+.group-add.editing.panel-add {
+  display:flex;
+  width:100%;
+  box-sizing:border-box;
+  margin-bottom:12px;
+  padding:9px 12px
+}
+
+.panel-add .group-add-input {
+  flex:1;
+  width:auto
+}
+
+/* ============ VS Code 风格文件树（TAB4 新增） ============ */
+
+.tree {
+  font-size:.86rem;
+  user-select:none;
+  margin-top:4px
+}
+
+/* 每行：chevron + 图标 + 名称 + 计数 + 悬浮操作 */
+.tree-row {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:26px;
+  padding-right:6px;
+  border-radius:5px;
+  cursor:pointer;
+  color:var(--text);
+  transition:background .1s;
+  position:relative
+}
+
+.tree-row:hover {
+  background:var(--hover)
+}
+
+.tree-row.selected {
+  background:var(--accent-l);
+  color:var(--accent-d)
+}
+
+/* chevron：折叠时朝右，展开时旋转 90° 朝下 */
+.tree-chevron {
+  width:14px;
+  flex:0 0 14px;
+  font-size:.62rem;
+  color:var(--muted);
+  text-align:center;
+  transition:transform .15s ease
+}
+
+.tree-chevron.open {
+  transform:rotate(90deg)
+}
+
+.tree-chevron.leaf {
+  visibility:hidden
+}
+
+.tree-icon {
+  width:15px;
+  flex:0 0 15px;
+  font-size:.8rem;
+  text-align:center;
+  color:var(--accent)
+}
+
+.tree-row.leaf .tree-icon {
+  color:var(--muted);
+  font-size:.74rem
+}
+
+.tree-label {
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+
+.tree-count {
+  font-size:.72rem;
+  color:var(--muted);
+  background:var(--bg);
+  padding:0 6px;
+  border-radius:999px;
+  flex:0 0 auto
+}
+
+.tree-badge {
+  font-size:.66rem;
+  color:var(--accent);
+  flex:0 0 auto
+}
+
+/* 操作按钮：VS Code 风格，hover 才显形 */
+.tree-actions {
+  display:flex;
+  gap:2px;
+  opacity:0;
+  transition:opacity .12s;
+  flex:0 0 auto
+}
+
+.tree-row:hover .tree-actions,
+.tree-row.selected .tree-actions {
+  opacity:1
+}
+
+.tree-act {
+  width:20px;
+  height:20px;
+  border:none;
+  background:transparent;
+  border-radius:4px;
+  color:var(--sub);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.72rem;
+  transition:background .12s,color .12s
+}
+
+.tree-act:hover {
+  background:var(--card);
+  color:var(--accent)
+}
+
+.tree-act.danger:hover {
+  color:#e05;
+  background:rgba(224,80,80,.1)
+}
+
+.tree-act:disabled {
+  opacity:.28;
+  cursor:default
+}
+
+.tree-act:disabled:hover {
+  background:transparent;
+  color:var(--sub)
+}
+
+/* 子节点容器 + 缩进引导线（VS Code 的 indent guide） */
+.tree-children {
+  margin-left:13px;
+  padding-left:8px;
+  border-left:1px solid var(--border);
+  display:none
+}
+
+.tree-children.open {
+  display:block
+}
+
+/* 空状态提示 */
+.tree-empty {
+  font-size:.76rem;
+  color:var(--muted);
+  padding:3px 0 3px 29px;
+  font-style:italic
+}
+
+/* 面板内的新建输入框 */
+.tree-new {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 9px;
+  border:1px dashed var(--accent);
+  border-radius:8px;
+  margin-bottom:10px;
+  background:transparent
+}
+
+.tree-new i {
+  color:var(--accent);
+  font-size:.8rem
+}
+
+.tree-new input {
+  flex:1;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:.85rem;
+  color:var(--text);
+  font-family:inherit;
+  min-width:0
+}
+
+.tree-new input::placeholder {
+  color:var(--muted)
+}
+
+/* 顶栏「收藏」胶囊（虚拟分组，金色系以区别普通分组） */
+.fav-tab {
+  color:#b8860b
+}
+
+.fav-tab i {
+  color:#f0b429
+}
+
+.fav-tab.active {
+  background:#f0b429;
+  color:#fff;
+  border-color:#f0b429
+}
+
+.fav-tab.active i {
+  color:#fff
+}
+
+.fav-tab.active .gt-count {
+  background:rgba(255,255,255,.25);
+  color:#fff
+}

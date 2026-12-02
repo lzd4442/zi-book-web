@@ -1,0 +1,25 @@
+{
+  "name": "zi-book",
+  "version": "4.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node smoke.js && node test-compress.js && node test-shortlink.js && node test-cardmenu.js && node test-tags.js && node test-fav.js && node test-vault.js",
+    "test:compress": "node test-compress.js",
+    "test:shortlink": "node test-shortlink.js",
+    "build": "node pack.js",
+    "verify": "node verify-dist.js",
+    "release": "node pack.js && node verify-dist.js && node test-compress.js && node test-shortlink.js && node test-cardmenu.js && node test-tags.js && node test-fav.js && node test-vault.js",
+    "start": "python3 -m http.server 8080",
+    "test:cardmenu": "node test-cardmenu.js",
+    "test:tags": "node test-tags.js",
+    "test:fav": "node test-fav.js",
+    "test:vault": "node test-vault.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
